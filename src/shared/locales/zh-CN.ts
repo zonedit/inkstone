@@ -1,5 +1,11 @@
 import type { MessageKey } from './en-US';
 export const ZH_CN_MESSAGES = {
+  "share.search_shared_content": "搜索分享内容",
+  "share.no_shared_content": "暂无分享的文章或文件夹",
+  "share.shared_content": "分享管理",
+  "share.shared_content_description": "统一管理文章和文件夹的公开链接。",
+  "folders.share_custom_date": "自定义日期和时间",
+  "folders.share_date_error": "请选择未来 365 天内的日期。",
   "folders.share_title": "分享文件夹",
   "folders.share_warning": "持有链接的任何人均可阅读此文件夹及子文件夹中现有和今后添加的文章。撤销链接可停止访问。",
   "site.share_design": "分享页面设计",

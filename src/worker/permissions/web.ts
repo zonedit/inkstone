@@ -4,6 +4,8 @@ import { extractTags } from '@shared/markdown-utils'
 import { extractAttachmentIds } from '@shared/markdown-utils'
 import { sharedFolderNote } from '../lib/folder-share'
 import { isValidSlug } from '../lib/id'
+import { getCookie } from 'hono/cookie'
+import { shareAssetCookieName } from '../lib/share-asset-session'
 import { NOTE_COLUMNS, toNoteSummary, toFolder, toTag, type NoteRow, type FolderRow, type TagRow } from '../db/rows'
 import { ApiError } from '../lib/errors'
 import { readJson, readFormDataWithinLimit, FORM_BODY_LIMITS, JSON_BODY_LIMITS } from '../lib/request'
@@ -15,13 +17,15 @@ export const enforceWebAccess: MiddlewareHandler<AppBindings> = async (c, next) 
   const userId = c.get('userId')
   if (!userId) return next()
   if (c.req.method === 'GET' && c.req.path.startsWith('/api/public/folders/')) return next()
+  if (c.req.method === 'POST' && /^\/api\/public\/folders\/[A-Za-z0-9_-]+\/unlock$/.test(c.req.path)) return next()
   if (c.req.method === 'POST' && /^\/api\/public\/[a-zA-Z0-9_-]+$/.test(c.req.path)) return next()
   const publicFile = /^\/api\/files\/([a-z0-9]+)$/.exec(c.req.path)
   const folderSlug = c.req.query('folderShare')
   if (c.req.method === 'GET' && publicFile && isValidSlug(folderSlug)) {
     const attachment = await c.env.DB.prepare('SELECT note_id FROM attachments WHERE id = ?1')
       .bind(publicFile[1]).first<{ note_id: string | null }>()
-    const note = attachment?.note_id ? await sharedFolderNote(c.env.DB, folderSlug, attachment.note_id) : null
+    const note = attachment?.note_id ? await sharedFolderNote(c.env.DB, folderSlug, attachment.note_id,
+      getCookie(c, shareAssetCookieName(folderSlug))) : null
     if (note && extractAttachmentIds(note.content).includes(publicFile[1]!)) return next()
   }
   const policies = await requestPolicies(c.env.DB, userId)

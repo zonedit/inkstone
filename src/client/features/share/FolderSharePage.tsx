@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, ChevronRight, FileText, Folder, Menu } from 'lucide-react'
 import type { PublicFolderTree } from '@shared/folder-share'
 import type { PublicNote } from '@shared/types'
-import { api } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
+import { Button } from '../../components/primitives'
+import { Input } from '../../components/form'
 import { renderMarkdown } from '../../lib/markdown/renderer'
 import { enhancePreview, renderPendingMermaid } from '../../lib/markdown/enhance'
 import { Logo } from '../../components/primitives'
@@ -19,6 +21,10 @@ export function FolderSharePage({ slug }: { slug: string }) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [navOpen, setNavOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [locked, setLocked] = useState(false)
+  const [password, setPassword] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const host = useRef<HTMLDivElement>(null)
   const layout = useShareLayout()
   const brand = useBranding(s => s.name)
@@ -51,9 +57,14 @@ export function FolderSharePage({ slug }: { slug: string }) {
         parent = result.folders.find(f => f.id === parent)?.parentId ?? undefined
       }
       setExpanded(open)
-    }).catch(e => { if (!controller.signal.aborted) setError(String(e)) })
+      setLocked(false); setError('')
+    }).catch(e => {
+      if (controller.signal.aborted) return
+      if (e instanceof ApiError && e.status === 401) setLocked(true)
+      else setError(e instanceof Error ? e.message : String(e))
+    })
     return () => controller.abort()
-  }, [slug])
+  }, [slug, attempt])
   useEffect(() => {
     const pop = () => setNoteId(new URLSearchParams(location.search).get('note'))
     window.addEventListener('popstate', pop)
@@ -61,14 +72,14 @@ export function FolderSharePage({ slug }: { slug: string }) {
   }, [])
   useEffect(() => {
     setNote(null)
-    if (!noteId) { setLoading(false); setError(''); return }
+    if (!noteId || !tree) { setLoading(false); setError(''); return }
     const controller = new AbortController()
     setLoading(true); setError('')
     void api.folderShare.note(slug, noteId, controller.signal).then(setNote)
       .catch(e => { if (!controller.signal.aborted) setError(String(e)) })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [slug, noteId])
+  }, [slug, noteId, tree])
   const html = useMemo(() => note ? addShareAccess(renderMarkdown(note.content).html, slug, true) : '', [note, slug])
   useEffect(() => {
     const element = host.current
@@ -124,7 +135,19 @@ export function FolderSharePage({ slug }: { slug: string }) {
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto px-4 py-7 md:px-8">
         <div className={layout.container + ' mx-auto'}>
-          {error ? <p role="alert">{error}</p> : !tree || loading ? <p>{t('common.loading')}</p> :
+          {locked ? <form className="mx-auto max-w-sm space-y-3 pt-12" onSubmit={event => {
+            event.preventDefault()
+            if (!password || unlocking) return
+            setUnlocking(true); setError('')
+            void api.folderShare.unlock(slug, password).then(() => {
+              setPassword(''); setAttempt(n => n + 1)
+            }).catch(e => setError(e instanceof Error ? e.message : String(e))).finally(() => setUnlocking(false))
+          }}>
+            <h1 className="text-lg font-semibold">{t('common.access_passcode')}</h1>
+            <Input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
+            {error && <p role="alert">{error}</p>}
+            <Button type="submit" disabled={!password || unlocking}>{t('share.view_content')}</Button>
+          </form> : error ? <p role="alert">{error}</p> : !tree || loading ? <p>{t('common.loading')}</p> :
             note ? <article><h1 className="mb-6 text-2xl font-bold">{note.title || t('common.untitled_note')}</h1>
               <div ref={host} className="ink-prose" style={{ maxWidth: 'none' }} dangerouslySetInnerHTML={{ __html: html }}/>
             </article> : <h1 className="text-2xl font-bold">{tree.name}</h1>}

@@ -199,7 +199,7 @@ filesRoutes.get('/:id', async (c) => {
   let allowed = Boolean(userId && userId === row.user_id)
   const folderShare = c.req.query('folderShare')
   if (!allowed && isValidSlug(folderShare) && row.note_id) {
-    const note = await sharedFolderNote(c.env.DB, folderShare, row.note_id)
+    const note = await sharedFolderNote(c.env.DB, folderShare, row.note_id, getCookie(c, shareAssetCookieName(folderShare)))
     allowed = Boolean(note && extractAttachmentIds(note.content).includes(row.id))
   }
   if (!allowed && isValidSlug(shareSlug)) {

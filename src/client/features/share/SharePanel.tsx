@@ -1,29 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, ExternalLink, Eye, Globe, Link2, Lock, Trash2 } from 'lucide-react';
-import { LIMITS } from '@shared/constants';
+import { Check, Copy, ExternalLink, Eye, Globe, Link2, Trash2 } from 'lucide-react';
 import type { NoteSummary, ShareInfo } from '@shared/types';
 import { api, ApiError } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import { fullTime } from '../../lib/time';
 import { useRelativeTime } from '../../lib/hooks';
 import { Badge, Button } from '../../components/primitives';
-import { Field, Input, Segmented, Switch } from '../../components/form';
+import { ShareOptions } from './ShareOptions';
 import { Modal, Tooltip, confirm } from '../../components/overlay';
 import { Empty, LoadingBlock } from '../../components/feedback';
 import { useUi } from '../../store/ui';
 import { useActiveNote } from '../../store/notes';
 import { t } from "../../lib/i18n";
 import {
-    expiresInForSelection,
+    resolveShareExpiry,
     KEEP_CURRENT_EXPIRY,
     needsNewSharePasscode,
 } from './share-form';
-const EXPIRY_OPTIONS = [
-    { value: '0', label: () => t("share.never_expires") },
-    { value: String(24 * 3600000), label: () => t("share.1_day") },
-    { value: String(7 * 24 * 3600000), label: () => t("share.7_days") },
-    { value: String(30 * 24 * 3600000), label: () => t("share.30_days") },
-];
 export function SharePanel({ onClose, targetNote, onChanged }: {
     onClose: () => void;
     targetNote?: Pick<NoteSummary, 'id' | 'title'>;
@@ -38,6 +31,7 @@ export function SharePanel({ onClose, targetNote, onChanged }: {
     const [password, setPassword] = useState('');
     const [usePassword, setUsePassword] = useState(false);
     const [expiry, setExpiry] = useState('0');
+    const [date, setDate] = useState('');
     const [busy, setBusy] = useState<'save' | 'revoke' | null>(null);
     const [copied, setCopied] = useState(false);
     const copiedTimer = useRef(0);
@@ -104,6 +98,9 @@ export function SharePanel({ onClose, targetNote, onChanged }: {
             toast({ title: t("share.enter_a_passcode"), tone: 'danger' });
             return;
         }
+        let expiresIn: number | null | undefined;
+        try { expiresIn = resolveShareExpiry(expiry, date); }
+        catch { toast({ title: t('folders.share_date_error'), tone: 'danger' }); return; }
         const noteId = note.id;
         const epoch = ++mutationEpoch.current;
         loadEpoch.current++;
@@ -113,7 +110,7 @@ export function SharePanel({ onClose, targetNote, onChanged }: {
         try {
             const res = await api.share.create(noteId, {
                 password: usePassword ? password || undefined : null,
-                expiresIn: expiresInForSelection(expiry),
+                expiresIn,
             });
             if (mutationEpoch.current !== epoch || noteIdRef.current !== noteId)
                 return;
@@ -241,28 +238,10 @@ export function SharePanel({ onClose, targetNote, onChanged }: {
               </div>
             </div>)}
 
-          <div className="flex items-center justify-between gap-4 py-1">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[13px] font-medium">
-                <Lock size={12} className="text-[var(--text-tertiary)]"/>{t("common.access_passcode")}</div>
-              <p className="mt-0.5 text-[11.5px] text-[var(--text-tertiary)]">{t("share.require_a_passcode_to_view_this_note")}</p>
-            </div>
-            <Switch checked={usePassword} disabled={busy !== null} onChange={setUsePassword} label={t("common.access_passcode")}/>
-          </div>
-
-          {usePassword && (<Field label={t("share.passcode")} hint={share?.hasPassword ? t("share.leave_blank_to_keep_the_current_passcode") : undefined}>
-              <Input type="password" value={password} disabled={busy !== null} maxLength={LIMITS.passwordMaxLength} onChange={(e) => setPassword(e.target.value)} placeholder={share?.hasPassword ? t("share.unchanged") : t("share.set_a_passcode")} autoComplete="new-password"/>
-            </Field>)}
-
-          <Field label={t("share.expiration")}>
-            <Segmented value={expiry} disabled={busy !== null} onChange={setExpiry} options={[
-                ...(share?.expiresAt ? [{ value: KEEP_CURRENT_EXPIRY, label: t("share.keep_current_expiration") }] : []),
-                ...EXPIRY_OPTIONS.map((option) => ({
-                ...option,
-                label: option.label(),
-            })),
-            ]}/>
-          </Field>
+          <ShareOptions protectedLink={usePassword} setProtectedLink={setUsePassword}
+            password={password} setPassword={setPassword} expiry={expiry} setExpiry={setExpiry}
+            date={date} setDate={setDate} hasPassword={Boolean(share?.hasPassword)}
+            expiresAt={share?.expiresAt ?? null} busy={busy !== null} />
 
           <p className="rounded-[var(--r-md)] bg-[var(--bg-inset)] px-3 py-2.5 text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">{t("share.public_links_are_read_only_visitors_can_see_only_the_latest_version_of_t")}</p>
         </div>)}

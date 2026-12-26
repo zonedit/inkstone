@@ -1,5 +1,5 @@
 import type { SiteSettings } from '@shared/site-settings'
-import type { FolderShareInfo, PublicFolderTree } from '@shared/folder-share'
+import type { FolderShareInfo, FolderShareListItem, PublicFolderTree } from '@shared/folder-share'
 import type { AccessPolicy, ManagedUser } from '@shared/access'
 import { CLIENT_HEADER } from '@shared/constants'
 import type { MarkdownBackupManifest } from '@shared/backup-format'
@@ -518,10 +518,13 @@ export const api = {
       request<PublicNote>(`/api/public/${slug}`, { method: 'POST', body: { password }, signal }),
   },
   folderShare: {
+    list: (signal?: AbortSignal) => request<{ shares: FolderShareListItem[] }>('/api/folder-shares', { signal }),
     get: (id: string) => request<{ share: FolderShareInfo | null }>('/api/folder-shares/' + encodeURIComponent(id)),
-    create: (id: string) => request<{ share: FolderShareInfo }>('/api/folder-shares/' + encodeURIComponent(id), { method: 'POST' }),
+    create: (id: string, body: { password?: string | null; expiresIn?: number | null }) =>
+      request<{ share: FolderShareInfo }>('/api/folder-shares/' + encodeURIComponent(id), { method: 'POST', body }),
     remove: (id: string) => request<{ ok: true }>('/api/folder-shares/' + encodeURIComponent(id), { method: 'DELETE' }),
     tree: (slug: string, signal?: AbortSignal) => request<PublicFolderTree>('/api/public/folders/' + encodeURIComponent(slug), { signal }),
+    unlock: (slug: string, password: string) => request<{ ok: true }>('/api/public/folders/' + encodeURIComponent(slug) + '/unlock', { method: 'POST', body: { password } }),
     note: (slug: string, id: string, signal?: AbortSignal) =>
       request<PublicNote>('/api/public/folders/' + encodeURIComponent(slug) + '/notes/' + encodeURIComponent(id), { signal }),
   },

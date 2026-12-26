@@ -1,4 +1,10 @@
 export const EN_US_MESSAGES = {
+  "share.search_shared_content": "Search shared content",
+  "share.no_shared_content": "No shared notes or folders",
+  "share.shared_content": "Shared content",
+  "share.shared_content_description": "Manage public links for notes and folders.",
+  "folders.share_custom_date": "Custom date and time",
+  "folders.share_date_error": "Choose a future date within 365 days.",
   "folders.share_title": "Share folder",
   "folders.share_warning": "Anyone with this link can read this folder and all current and future notes in its subfolders. Revoke the link to stop access.",
   "site.share_design": "Share page design",

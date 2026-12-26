@@ -29,7 +29,7 @@ export const SECTIONS: {
     { id: 'users', label: () => t('access.users'), icon: <UserRound size={14}/> },
     { id: 'account', label: () => t("settings.account"), icon: <UserRound size={14}/> },
     { id: 'data', label: () => t("settings.data"), icon: <Database size={14}/> },
-    { id: 'shares', label: () => t("share.shared_notes"), icon: <Link2 size={14}/> },
+    { id: 'shares', label: () => t("share.shared_content"), icon: <Link2 size={14}/> },
     { id: 'about', label: () => t("settings.about"), icon: <Info size={14}/> },
 ];
 export function SettingsPanel({ onClose }: {

@@ -3,6 +3,12 @@ export interface FolderShareInfo {
   folderId: string
   url: string
   createdAt: number
+  hasPassword: boolean
+  expiresAt: number | null
+}
+
+export interface FolderShareListItem extends FolderShareInfo {
+  folderName: string
 }
 
 export interface PublicFolderTree {

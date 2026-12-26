@@ -1,8 +1,20 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
-import { SHARED_FOLDER_CTE } from '../src/worker/lib/folder-share'
+import { folderShareAccess, SHARED_FOLDER_CTE, sharedFolderNote } from '../src/worker/lib/folder-share'
 
 describe('public folder scope', () => {
+  it('rejects expired and protected shares before reading note content', async () => {
+    let row: { password_hash: string | null; expires_at: number | null } | null = null
+    const db = { prepare: () => ({ bind: () => ({ first: async () => row }) }) } as unknown as D1Database
+    expect(await folderShareAccess(db, 'slug')).toBe('unavailable')
+    row = { password_hash: null, expires_at: Date.now() - 1 }
+    expect(await folderShareAccess(db, 'slug')).toBe('unavailable')
+    row = { password_hash: 'protected', expires_at: null }
+    expect(await folderShareAccess(db, 'slug')).toBe('locked')
+    expect(await sharedFolderNote(db, 'slug', 'note')).toBeNull()
+    row = { password_hash: null, expires_at: null }
+    expect(await folderShareAccess(db, 'slug')).toBe('allowed')
+  })
   it('follows the live subtree and excludes other users and deleted folders', () => {
     const db = new DatabaseSync(':memory:')
     try {
