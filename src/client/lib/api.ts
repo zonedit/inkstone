@@ -1,4 +1,5 @@
 import type { SiteSettings } from '@shared/site-settings'
+import type { FolderShareInfo, PublicFolderTree } from '@shared/folder-share'
 import type { AccessPolicy, ManagedUser } from '@shared/access'
 import { CLIENT_HEADER } from '@shared/constants'
 import type { MarkdownBackupManifest } from '@shared/backup-format'
@@ -515,6 +516,14 @@ export const api = {
     remove: (noteId: string) => request<{ ok: true }>(`/api/share/${noteId}`, { method: 'DELETE' }),
     read: (slug: string, password?: string, signal?: AbortSignal) =>
       request<PublicNote>(`/api/public/${slug}`, { method: 'POST', body: { password }, signal }),
+  },
+  folderShare: {
+    get: (id: string) => request<{ share: FolderShareInfo | null }>('/api/folder-shares/' + encodeURIComponent(id)),
+    create: (id: string) => request<{ share: FolderShareInfo }>('/api/folder-shares/' + encodeURIComponent(id), { method: 'POST' }),
+    remove: (id: string) => request<{ ok: true }>('/api/folder-shares/' + encodeURIComponent(id), { method: 'DELETE' }),
+    tree: (slug: string, signal?: AbortSignal) => request<PublicFolderTree>('/api/public/folders/' + encodeURIComponent(slug), { signal }),
+    note: (slug: string, id: string, signal?: AbortSignal) =>
+      request<PublicNote>('/api/public/folders/' + encodeURIComponent(slug) + '/notes/' + encodeURIComponent(id), { signal }),
   },
 
   transfer: {

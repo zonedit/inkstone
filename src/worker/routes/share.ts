@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono'
+import { getSiteSettings } from '../lib/site-settings'
 import { setCookie } from 'hono/cookie'
 import { LIMITS } from '@shared/constants'
 import type { PublicNote, ShareInfo, ShareListItem } from '@shared/types'
@@ -254,7 +255,7 @@ shareRoutes.post('/:slug', async (c) => {
     createdAt: note.created_at,
     updatedAt: note.updated_at,
     author: { name: note.name, avatarUrl: note.avatar_url },
-    site: { name: c.env.APP_NAME || 'Inkstone' },
+    site: { name: (await getSiteSettings(c.env.DB)).name },
     share: { slug },
   }
   return c.json(body_)
@@ -308,6 +309,9 @@ async function renderShareShell(
     .join('\n    ')
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, '').replace('</head>', `    ${meta}\n  </head>`)
+  if (site.logo) {
+    html = html.replace(/(<link\b[^>]*\brel=["'](?:icon|apple-touch-icon)["'][^>]*\bhref=)["'][^"']*["']/gi, '$1"/site-logo"')
+  }
 
   return c.html(html, 200, {
     'Cache-Control': 'no-store',
@@ -327,4 +331,3 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 }
-import { getSiteSettings } from '../lib/site-settings'

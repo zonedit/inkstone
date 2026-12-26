@@ -14,10 +14,14 @@ export async function getSiteSettings(db: D1Database): Promise<SiteSettings> {
 
 export function validateSiteSettings(body: Record<string, unknown>): SiteSettings {
   const { name, description, keywords, noIndex, logo } = body
+  const { shareFooter, shareShowBrand, shareLayout, shareAccent } = { ...DEFAULT_SITE_SETTINGS, ...body }
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80 ||
       typeof description !== 'string' || description.length > 300 ||
       typeof keywords !== 'string' || keywords.length > 300 ||
-      typeof noIndex !== 'boolean' || typeof logo !== 'string') {
+      typeof noIndex !== 'boolean' || typeof logo !== 'string' ||
+      typeof shareFooter !== 'string' || shareFooter.length > 500 ||
+      typeof shareShowBrand !== 'boolean' || (shareLayout !== 'comfortable' && shareLayout !== 'wide') ||
+      typeof shareAccent !== 'string' || (shareAccent !== '' && !/^#[0-9a-fA-F]{6}$/.test(shareAccent))) {
     throw ApiError.badRequest('Invalid site settings')
   }
   if (logo) {
@@ -28,7 +32,8 @@ export function validateSiteSettings(body: Record<string, unknown>): SiteSetting
       if (!hasExpectedImageSignature(bytes, match[1]!)) throw new Error()
     } catch { throw ApiError.badRequest('Invalid logo image') }
   }
-  return { name: name.trim(), description: description.trim(), keywords: keywords.trim(), noIndex, logo }
+  return { name: name.trim(), description: description.trim(), keywords: keywords.trim(), noIndex, logo,
+    shareFooter: shareFooter.trim(), shareShowBrand, shareLayout, shareAccent }
 }
 
 export async function saveSiteSettings(db: D1Database, settings: SiteSettings) {

@@ -34,6 +34,7 @@ type BusyAction =
   | 'keyCreate'
   | 'keyRevoke'
   | 'keyRotate'
+  | 'keyPermissions'
   | 'aiSearch'
   | 'aiReindex'
   | 'aiClear'
@@ -50,6 +51,7 @@ export function McpSettings() {
   const [keyName, setKeyName] = useState('')
   const [keyPolicy, setKeyPolicy] = useState<AccessPolicy>({ mode: 'rules', rules: [] })
   const [editingKey, setEditingKey] = useState<string | null>(null)
+  const [editingPolicy, setEditingPolicy] = useState<AccessPolicy>({ mode: 'rules', rules: [] })
   const [keyPassword, setKeyPassword] = useState('')
   const [newToken, setNewToken] = useState<string | null>(null)
   const [rotatingKey, setRotatingKey] = useState<string | null>(null)
@@ -463,22 +465,11 @@ export function McpSettings() {
           }}>{t('site.rotate')}</Button>
           <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setRotatingKey(null); setRotationPassword('') }}>{t('access.cancel')}</Button>
         </div>}
-        {editingKey && <div className="mb-3 space-y-2 rounded border border-[var(--border-default)] p-3">
-          <AccessEditor value={keyPolicy} onChange={setKeyPolicy} ownResources />
-          <Input type="password" autoComplete="current-password" placeholder={t('access.current_password')}
-            value={keyPassword} onChange={e => setKeyPassword(e.target.value)} />
-          <Button disabled={!keyPassword} onClick={() => {
-            void api.mcp.keyPermissions(editingKey, keyPolicy, keyPassword).then(() => {
-              setInfo(current => current && ({ ...current, apiKeys: current.apiKeys.map(k => k.id === editingKey ? { ...k, policy: keyPolicy } : k) }))
-              setEditingKey(null); setKeyPassword('')
-            }).catch(fail)
-          }}>{t('access.save')}</Button>
-          <Button variant="ghost" onClick={() => { setEditingKey(null); setKeyPassword(''); setKeyPolicy({ mode: 'rules', rules: [] }) }}>{t('access.cancel')}</Button>
-        </div>}
         {info.apiKeys.length ? (
           <div className="overflow-hidden rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)]">
             {info.apiKeys.map((key) => (
-              <div key={key.id} className="flex items-center gap-3 border-b border-[var(--border-subtle)] p-3.5 last:border-b-0">
+              <div key={key.id} className="border-b border-[var(--border-subtle)] last:border-b-0">
+                <div className="flex flex-wrap items-center gap-3 p-3.5">
                 <span className="rounded-[var(--r-sm)] bg-[var(--bg-raised)] p-2 text-[var(--text-tertiary)]">
                   <KeyRound size={15} />
                 </span>
@@ -494,7 +485,8 @@ export function McpSettings() {
                   </div>
                 </div>
                 <Button size="sm" variant="ghost" disabled={displayOnly} onClick={() => {
-                  setEditingKey(key.id); setKeyPolicy(key.policy ?? { mode: 'all' }); setKeyPassword('')
+                  setEditingKey(editingKey === key.id ? null : key.id)
+                  setEditingPolicy(key.policy ?? { mode: 'all' }); setKeyPassword(''); setRotatingKey(null)
                 }}>{t('access.manage')}</Button>
                 <Button size="sm" variant="ghost" disabled={displayOnly || Boolean(busy) || Boolean(newToken)} onClick={() => {
                   setRotatingKey(key.id); setRotationPassword(''); setEditingKey(null)
@@ -509,6 +501,25 @@ export function McpSettings() {
                     <Trash2 size={14} />
                   </IconButton>
                 </Tooltip>
+                </div>
+                {editingKey === key.id && <div className="mx-3.5 mb-3.5 space-y-3 rounded border border-[var(--border-default)] bg-[var(--bg-inset)] p-3">
+                  <AccessEditor value={editingPolicy} onChange={setEditingPolicy} ownResources />
+                  <Input type="password" autoComplete="current-password" placeholder={t('access.current_password')}
+                    value={keyPassword} onChange={e => setKeyPassword(e.target.value)} />
+                  <div className="flex gap-2">
+                    <Button disabled={!keyPassword || Boolean(busy)} onClick={() => {
+                      if (!begin('keyPermissions')) return
+                      void api.mcp.keyPermissions(key.id, editingPolicy, keyPassword).then(() => {
+                        if (!mountedRef.current) return
+                        setInfo(current => current && ({ ...current, apiKeys: current.apiKeys.map(k =>
+                          k.id === key.id ? { ...k, policy: editingPolicy } : k) }))
+                        setEditingKey(null); setKeyPassword('')
+                        toast({ title: t('access.saved'), tone: 'success' })
+                      }).catch(fail).finally(finish)
+                    }}>{t('access.save')}</Button>
+                    <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setEditingKey(null); setKeyPassword('') }}>{t('access.cancel')}</Button>
+                  </div>
+                </div>}
               </div>
             ))}
           </div>

@@ -16,6 +16,9 @@ const AppShell = lazy(() =>
 const SharePage = lazy(() =>
   import('./features/share/SharePage').then((module) => ({ default: module.SharePage })),
 )
+const FolderSharePage = lazy(() =>
+  import('./features/share/FolderSharePage').then(module => ({ default: module.FolderSharePage })),
+)
 
 export function App() {
 
@@ -24,7 +27,7 @@ export function App() {
   const status = useSession((s) => s.status)
   const load = useSession((s) => s.load)
   const [shareSlug] = useState(() => {
-    const match = /^\/s\/([A-Za-z0-9_-]+)/.exec(location.pathname)
+    const match = /^\/[sf]\/([A-Za-z0-9_-]+)/.exec(location.pathname)
     return match?.[1] ?? null
   })
 
@@ -58,7 +61,7 @@ export function App() {
       <>
         <ErrorBoundary>
           <Suspense fallback={<PageFallback />}>
-            <SharePage slug={shareSlug} />
+            {location.pathname.startsWith('/f/') ? <FolderSharePage slug={shareSlug} /> : <SharePage slug={shareSlug} />}
           </Suspense>
         </ErrorBoundary>
         <Toaster />

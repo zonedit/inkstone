@@ -557,6 +557,16 @@ const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
       `CREATE INDEX IF NOT EXISTS idx_access_audit_target ON access_audit(target_id, created_at DESC)`,
     ],
   },
+  {
+    version: 15,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS folder_shares (
+        slug TEXT PRIMARY KEY, folder_id TEXT NOT NULL UNIQUE, user_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_folder_shares_user ON folder_shares(user_id)`,
+    ],
+  },
 ]
 
 const FTS_STATEMENT = `CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
@@ -593,6 +603,7 @@ const REQUIRED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   backup_archives: ['user_id', 'target_id', 'destination', 'archive_path', 'created_at'],
   backup_runs: ['id', 'user_id', 'trigger', 'status', 'started_at', 'finished_at', 'note_count', 'file_count', 'bytes', 'detail'],
   shares: ['slug', 'note_id', 'user_id', 'password_hash', 'expires_at', 'views', 'created_at'],
+  folder_shares: ['slug', 'folder_id', 'user_id', 'created_at'],
   share_asset_sessions: ['id', 'slug', 'password_hash', 'expires_at', 'created_at'],
   changes: ['seq', 'user_id', 'entity', 'entity_id', 'op', 'at'],
   sessions: ['id', 'user_id', 'expires_at', 'created_at'],
@@ -625,6 +636,7 @@ const REQUIRED_TABLES = [
   'backup_archives',
   'backup_runs',
   'shares',
+  'folder_shares',
   'share_asset_sessions',
   'changes',
   'sessions',

@@ -59,6 +59,26 @@ export function SiteSettingsPage() {
       {t('site.noindex')}
     </label>
     <p className="text-[var(--text-tertiary)]">{t('site.noindex_help')}</p>
+    <fieldset className="space-y-3 rounded border border-[var(--border-default)] p-3">
+      <legend className="px-1 font-semibold">{t('site.share_design')}</legend>
+      <label className="block space-y-1"><span>{t('site.share_footer')}</span>
+        <textarea className="w-full rounded border border-[var(--border-default)] bg-[var(--bg-inset)] p-2"
+          maxLength={500} value={settings.shareFooter} onChange={e => patch({ shareFooter: e.target.value })} />
+      </label>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={settings.shareShowBrand}
+        onChange={e => patch({ shareShowBrand: e.target.checked })} />{t('site.share_brand')}</label>
+      <label className="block space-y-1"><span>{t('site.share_layout')}</span>
+        <select className="w-full rounded border border-[var(--border-default)] bg-[var(--bg-inset)] p-2"
+          value={settings.shareLayout} onChange={e => patch({ shareLayout: e.target.value as SiteSettings['shareLayout'] })}>
+          <option value="comfortable">{t('site.share_comfortable')}</option>
+          <option value="wide">{t('site.share_wide')}</option>
+        </select>
+      </label>
+      <label className="block space-y-1"><span>{t('site.share_accent')}</span>
+        <Input value={settings.shareAccent} maxLength={7}
+          onChange={e => patch({ shareAccent: e.target.value })} />
+      </label>
+    </fieldset>
     <label className="block space-y-1"><span>{t('access.current_password')}</span>
       <Input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
     </label>

@@ -303,6 +303,9 @@ foldersRoutes.delete('/:id', async (c) => {
          SELECT ?2, 'folder', ?1, 'delete', ?4 WHERE ${guard}`,
       ).bind(id, userId, row.updated_at, now),
       c.env.DB.prepare(
+        `DELETE FROM folder_shares WHERE folder_id = ?1 AND user_id = ?2 AND ${guard}`,
+      ).bind(id, userId, row.updated_at),
+      c.env.DB.prepare(
         `UPDATE folders SET deleted_at = ?4
           WHERE id = ?1 AND user_id = ?2 AND updated_at = ?3
             AND deleted_at IS NULL AND ${guard}`,
@@ -374,6 +377,9 @@ foldersRoutes.delete('/:id', async (c) => {
       )
     }
     statements.push(
+      c.env.DB.prepare(
+        `${tree} DELETE FROM folder_shares WHERE user_id = ?2 AND folder_id IN (SELECT id FROM subtree)`,
+      ).bind(id, userId, row.updated_at),
       c.env.DB.prepare(
         `${tree} UPDATE notes SET folder_id = NULL, deleted_at = COALESCE(deleted_at, ?4),
           updated_at = MAX(updated_at + 1, ?4), rev = rev + 1

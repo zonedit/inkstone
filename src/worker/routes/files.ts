@@ -22,6 +22,7 @@ import { isInlineSafe } from '../lib/image'
 import { FORM_BODY_LIMITS, readFormDataWithinLimit } from '../lib/request'
 import { consumeAttemptBudget, ThrottleError } from '../lib/throttle'
 import { shareAssetCookieName, verifyShareAssetSession } from '../lib/share-asset-session'
+import { sharedFolderNote } from '../lib/folder-share'
 import { requireAuth } from '../middleware/auth'
 
 export const filesRoutes = new Hono<AppBindings>()
@@ -196,6 +197,11 @@ filesRoutes.get('/:id', async (c) => {
 
   const userId = c.get('userId')
   let allowed = Boolean(userId && userId === row.user_id)
+  const folderShare = c.req.query('folderShare')
+  if (!allowed && isValidSlug(folderShare) && row.note_id) {
+    const note = await sharedFolderNote(c.env.DB, folderShare, row.note_id)
+    allowed = Boolean(note && extractAttachmentIds(note.content).includes(row.id))
+  }
   if (!allowed && isValidSlug(shareSlug)) {
     const share = await c.env.DB.prepare(
       `SELECT s.slug, s.password_hash, n.content

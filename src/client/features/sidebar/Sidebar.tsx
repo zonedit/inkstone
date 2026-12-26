@@ -14,6 +14,7 @@ import { useUpdate } from '../../store/update';
 import { createContextualNote, useFolderTree, useNavigationCounts, useNotes, type FolderNode } from '../../store/notes';
 import { folderDescendantIds, folderPath, folderPathLabel, openFolderView } from '../../lib/folders';
 import { FolderAppearance, FolderPicker } from '../folders/FolderPicker';
+import { FolderSharePanel } from '../folders/FolderSharePanel';
 import { TagAppearance } from '../tags/TagAppearance';
 import { createTag, deleteTag, renameTag, setTagColor } from '../tags/tagMutations';
 import { t, useLocale } from "../../lib/i18n";
@@ -429,6 +430,7 @@ function FolderRow({ node, notesByFolder, mobile, canOpenToSide, siblings, index
     const menu = useContextMenu();
     const buttonRef = useRef<HTMLDivElement>(null);
     const removingRef = useRef(false);
+    const [sharing, setSharing] = useState(false);
     const renamingRef = useRef(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const active = view === 'folder' && activeFolderId === node.id;
@@ -509,6 +511,7 @@ function FolderRow({ node, notesByFolder, mobile, canOpenToSide, siblings, index
     };
     const menuItems: MenuItem[] = [
         { id: 'rename', label: t("sidebar.rename"), onSelect: () => onStartRename(node.id) },
+        { id: 'share', label: t('folders.share_title'), onSelect: () => setSharing(true) },
         { id: 'new-note', label: t("sidebar.create_new_note_here"), icon: <FilePlus2 size={13}/>, onSelect: () => {
             useUi.getState().openExplorer(node.id);
             useUi.getState().expandFolder(node.id);
@@ -631,6 +634,7 @@ function FolderRow({ node, notesByFolder, mobile, canOpenToSide, siblings, index
         </div>)}
 
       <Menu anchor={buttonRef} open={menuOpen} onClose={() => setMenuOpen(false)} items={menuItems}/>
+      {sharing && <FolderSharePanel id={node.id} name={node.name} onClose={() => setSharing(false)} />}
       {menu.point && (<Menu anchor={menu.point} open onClose={menu.close} items={menuItems}/>)}
     </div>);
 }

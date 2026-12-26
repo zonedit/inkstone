@@ -1,4 +1,5 @@
 import type { AccessAction, AccessPolicy, AccessRule } from '@shared/access'
+import { useId } from 'react'
 import { Input } from '../../components/form'
 import { Button } from '../../components/primitives'
 import { t } from '../../lib/i18n'
@@ -12,6 +13,7 @@ export function AccessEditor({ value, onChange, ownResources = false }: {
   onChange: (value: AccessPolicy) => void
   ownResources?: boolean
 }) {
+  const editorId = useId()
   const folders = useNotes(s => s.folders)
   const notes = useNotes(s => s.notes)
   const tags = useNotes(s => s.tags)
@@ -31,9 +33,9 @@ export function AccessEditor({ value, onChange, ownResources = false }: {
           {(['folder', 'note', 'tag', 'root', 'tag_collection'] as const).map(type => <option key={type} value={type}>{t(({ folder: 'access.folder', note: 'access.note', tag: 'access.tag', root: 'access.root', tag_collection: 'access.tag_collection' } as const)[type])}</option>)}
         </select>
         {rule.type !== 'root' && rule.type !== 'tag_collection' && <Input value={rule.id ?? ''} placeholder={t('access.resource_id')}
-          list={ownResources ? 'access-' + rule.type + '-' + index : undefined}
+          list={ownResources ? editorId + '-access-' + rule.type + '-' + index : undefined}
           onChange={e => change(index, { id: e.target.value })} />}
-        {ownResources && rule.type !== 'root' && rule.type !== 'tag_collection' && <datalist id={'access-' + rule.type + '-' + index}>
+        {ownResources && rule.type !== 'root' && rule.type !== 'tag_collection' && <datalist id={editorId + '-access-' + rule.type + '-' + index}>
           {(rule.type === 'folder' ? folders.map(f => ({ id: f.id, name: f.name })) :
             rule.type === 'note' ? Object.values(notes).map(n => ({ id: n.id, name: n.title })) : tags)
             .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

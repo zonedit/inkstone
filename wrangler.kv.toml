@@ -19,6 +19,7 @@ run_worker_first = [
   "/api/*",
   "/s",
   "/s/*",
+  "/f/*",
   "/authorize",
   "/authorize/*",
   "/oauth/*",

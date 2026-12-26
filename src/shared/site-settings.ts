@@ -4,6 +4,10 @@ export interface SiteSettings {
   keywords: string
   noIndex: boolean
   logo: string
+  shareFooter: string
+  shareShowBrand: boolean
+  shareLayout: 'comfortable' | 'wide'
+  shareAccent: string
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -12,4 +16,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   keywords: '',
   noIndex: false,
   logo: '',
+  shareFooter: '',
+  shareShowBrand: true,
+  shareLayout: 'comfortable',
+  shareAccent: '',
 }

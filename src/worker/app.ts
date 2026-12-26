@@ -1,5 +1,6 @@
 import { siteSettingsRoutes } from './routes/site-settings'
 import { getSiteSettings } from './lib/site-settings'
+import { folderShareManageRoutes, folderSharePublicRoutes } from './routes/folder-shares'
 import { enforceWebAccess } from './permissions/web'
 import { usersRoutes } from './routes/users'
 import { Hono } from 'hono'
@@ -63,6 +64,10 @@ export function createApp() {
     c.set('database', await initializeDatabase(c.env))
     await next()
   })
+  app.use('/f/*', async (c, next) => {
+    c.set('database', await initializeDatabase(c.env))
+    await next()
+  })
   app.use('/authorize', async (c, next) => {
     c.set('database', await initializeDatabase(c.env))
     await next()
@@ -105,6 +110,8 @@ export function createApp() {
   app.route('/api/mcp', mcpSettingsRoutes)
   app.route('/api/users', usersRoutes)
   app.route('/api/share', shareManageRoutes)
+  app.route('/api/folder-shares', folderShareManageRoutes)
+  app.route('/api/public/folders', folderSharePublicRoutes)
   app.route('/api/public', shareRoutes)
   app.route('/api', transferRoutes)
 
@@ -114,6 +121,23 @@ export function createApp() {
 
 
   app.route('/s', sharePageRoutes)
+  app.get('/f/:slug', async c => {
+    const shell = await c.env.ASSETS.fetch(new Request(new URL('/index.html', c.req.url)))
+    if (!shell.ok) return shell
+    const site = await getSiteSettings(c.env.DB)
+    const headers = new Headers(shell.headers)
+    headers.delete('Content-Length')
+    headers.delete('ETag')
+    headers.set('Cache-Control', 'no-store')
+    headers.set('X-Robots-Tag', 'noindex, nofollow')
+    const rewrite = new HTMLRewriter()
+      .on('title', { element(el) { el.setInnerContent(site.name) } })
+      .on('head', { element(el) { el.append('<meta name="robots" content="noindex, nofollow">', { html: true }) } })
+    if (site.logo) rewrite.on('link[rel="icon"], link[rel="apple-touch-icon"]', {
+      element(el) { el.setAttribute('href', '/site-logo') },
+    })
+    return rewrite.transform(new Response(shell.body, { status: shell.status, headers }))
+  })
   app.route('/', mcpAuthorizeRoutes)
 
 
@@ -125,7 +149,8 @@ export function createApp() {
   app.get('/site-branding', async c => {
     await initializeDatabase(c.env)
     const site = await getSiteSettings(c.env.DB)
-    return c.json({ name: site.name, customLogo: Boolean(site.logo) }, 200, { 'Cache-Control': 'no-store' })
+    const { shareFooter, shareShowBrand, shareLayout, shareAccent } = site
+    return c.json({ name: site.name, customLogo: Boolean(site.logo), shareFooter, shareShowBrand, shareLayout, shareAccent }, 200, { 'Cache-Control': 'no-store' })
   })
   app.get('/site-logo', async c => {
     await initializeDatabase(c.env)

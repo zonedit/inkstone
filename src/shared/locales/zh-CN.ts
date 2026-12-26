@@ -1,5 +1,14 @@
 import type { MessageKey } from './en-US';
 export const ZH_CN_MESSAGES = {
+  "folders.share_title": "分享文件夹",
+  "folders.share_warning": "持有链接的任何人均可阅读此文件夹及子文件夹中现有和今后添加的文章。撤销链接可停止访问。",
+  "site.share_design": "分享页面设计",
+  "site.share_footer": "页脚文字",
+  "site.share_brand": "在页脚显示网站品牌",
+  "site.share_layout": "页面宽度",
+  "site.share_comfortable": "舒适",
+  "site.share_wide": "宽屏",
+  "site.share_accent": "强调色（十六进制，可选）",
   "site.rotate": "轮换密钥",
   "site.rotated": "API 密钥已轮换",
   "site.rotate_help": "轮换后旧密钥立即失效。请复制新密钥并更新客户端。",

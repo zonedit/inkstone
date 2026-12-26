@@ -1,4 +1,13 @@
 export const EN_US_MESSAGES = {
+  "folders.share_title": "Share folder",
+  "folders.share_warning": "Anyone with this link can read this folder and all current and future notes in its subfolders. Revoke the link to stop access.",
+  "site.share_design": "Share page design",
+  "site.share_footer": "Footer text",
+  "site.share_brand": "Show website branding in footer",
+  "site.share_layout": "Page width",
+  "site.share_comfortable": "Comfortable",
+  "site.share_wide": "Wide",
+  "site.share_accent": "Accent color (hex, optional)",
   "site.rotate": "Rotate key",
   "site.rotated": "API key rotated",
   "site.rotate_help": "Rotation immediately invalidates the old key. Copy the new key and update your clients.",

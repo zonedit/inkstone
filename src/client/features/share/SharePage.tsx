@@ -12,6 +12,8 @@ import { Input } from '../../components/form';
 import { LoadingBlock } from '../../components/feedback';
 import { Tooltip } from '../../components/overlay';
 import { useUi } from '../../store/ui';
+import { useBranding } from '../../store/branding';
+import { ShareFooter, useShareLayout } from './ShareDesign';
 import { moveMarkdownTabFocus, selectMarkdownTab } from '../preview/markdown-tabs';
 import { t, useLocale } from "../../lib/i18n";
 
@@ -19,6 +21,8 @@ export function SharePage({ slug }: {
     slug: string;
 }) {
     const locale = useLocale();
+    const siteName = useBranding(s => s.name);
+    const layout = useShareLayout();
     const [note, setNote] = useState<PublicNote | null>(null);
     const [needPassword, setNeedPassword] = useState(false);
     const [password, setPassword] = useState('');
@@ -182,14 +186,14 @@ export function SharePage({ slug }: {
         document.documentElement.dataset.theme = next ? 'dark' : 'light';
     };
     const stats = note ? countText(note.content) : null;
-    return (<div className="h-full overflow-y-auto overscroll-contain bg-[var(--bg-base)]">
+    return (<div style={layout.style} className="h-full overflow-y-auto overscroll-contain bg-[var(--bg-base)]">
       <header className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-base)]/85 pt-[env(safe-area-inset-top)] backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-[860px] items-center gap-3 px-4 md:px-5">
+        <div className={layout.container + " mx-auto flex h-12 items-center gap-3 px-4 md:px-5"}>
           <span className="flex items-center gap-1.5 text-[var(--accent)]">
             <Logo size={15}/>
           </span>
           <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-            {note?.site.name ?? 'Inkstone'}
+            {note?.site.name ?? siteName}
           </span>
           <span className="flex-1"/>
           <Tooltip label={t("share.switch_theme")} side="left">
@@ -200,7 +204,7 @@ export function SharePage({ slug }: {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[860px] px-4 pb-[calc(64px+env(safe-area-inset-bottom))] md:px-5 md:pb-24">
+      <main className={layout.container + " mx-auto px-4 pb-[calc(64px+env(safe-area-inset-bottom))] md:px-5 md:pb-24"}>
         {loading && !needPassword ? (<div className="pt-24">
             <LoadingBlock label={t("share.opening")}/>
           </div>) : needPassword ? (<div className="anim-rise mx-auto max-w-[340px] pt-[16vh] text-center">
@@ -243,15 +247,12 @@ export function SharePage({ slug }: {
 
             <div ref={hostRef} onClick={onContentClick} onKeyDown={onContentKeyDown} className="ink-prose" style={{ maxWidth: 'none' }} dangerouslySetInnerHTML={htmlObj}/>
 
-            <footer className="mt-16 border-t border-[var(--border-subtle)] pt-6 text-center">
-              <a href="/" className="inline-flex items-center gap-1.5 text-[11.5px] text-[var(--text-quaternary)] transition-colors hover:text-[var(--accent)]">
-                <Logo size={12}/>{t("share.shared_via_site", { site: note.site.name })}</a>
-            </footer>
+            <ShareFooter name={note.site.name} />
           </article>) : null}
       </main>
     </div>);
 }
-function addShareAccess(html: string, slug: string): string {
+export function addShareAccess(html: string, slug: string, folder = false): string {
     const template = document.createElement('template');
     template.innerHTML = html;
     for (const embed of template.content.querySelectorAll<HTMLElement>('.note-embed[data-embed-target]')) {
@@ -280,7 +281,7 @@ function addShareAccess(html: string, slug: string): string {
                 !/^\/api\/files\/[0-9a-hjkmnp-tv-z]{26}$/i.test(url.pathname)) {
                 continue;
             }
-            url.searchParams.set('share', slug);
+            url.searchParams.set(folder ? 'folderShare' : 'share', slug);
             element.setAttribute(attr, `${url.pathname}${url.search}`);
         }
         catch {
