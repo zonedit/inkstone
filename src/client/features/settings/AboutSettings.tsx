@@ -67,7 +67,8 @@ export function AboutSettings() {
           </p>)}
       </section>
 
-      <section>
+      <div className={(installAvailable || installed || offlineStatus !== 'idle') ? 'grid gap-3 md:grid-cols-2' : 'grid gap-3'}>
+      <section className="min-w-0 rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
         <h3 className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--text-quaternary)]">{t("common.access_control")}</h3>
 
         <SettingRow title={t("settings.registration_status")} description={site?.registrationOpen
@@ -82,6 +83,35 @@ export function AboutSettings() {
           <div className="text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">{t("settings.to_add_users_open_registration_under_settings_account_they_can_then_crea")}</div>
         </div>
       </section>
+
+      {(installAvailable || installed || offlineStatus !== 'idle') && (<section className="min-w-0 rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
+        <h3 className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--text-quaternary)]">{t("pwa.app_installation")}</h3>
+        {(installAvailable || installed) && (<SettingRow title={t("pwa.install_inkstone")} description={t("pwa.install_description")}>
+            {installed
+                ? <Badge tone="success">{t("pwa.installed")}</Badge>
+                : <Button size="sm" variant="secondary" icon={<Download size={13}/>} loading={installing} onClick={() => void install()}>{t("pwa.install")}</Button>}
+          </SettingRow>)}
+        {offlineStatus !== 'idle' && (<SettingRow
+          title={t("pwa.complete_offline_access")}
+          description={offlineStatus === 'ready'
+            ? t("pwa.complete_offline_ready_description")
+            : offlineStatus === 'error'
+                ? t("pwa.complete_offline_retry_description")
+                : t("pwa.complete_offline_preparing_description")}>
+          <Badge tone={offlineStatus === 'ready' ? 'success' : offlineStatus === 'error' ? 'warning' : 'neutral'}>
+            {offlineStatus === 'ready'
+                ? t("pwa.complete_offline_ready")
+                : offlineStatus === 'error'
+                    ? t("pwa.waiting_for_network")
+                    : t("pwa.preparing_progress", {
+                        completed: String(offlineCompleted),
+                        total: String(offlineTotal),
+                    })}
+          </Badge>
+        </SettingRow>)}
+      </section>)}
+
+      </div>
 
       {user?.role === 'owner' && (<section>
         <h3 className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--text-quaternary)]">{t("settings.deployment_updates")}</h3>
@@ -112,33 +142,6 @@ export function AboutSettings() {
             {t("settings.open_official_repository")}
           </Button>)}
         </div>
-      </section>)}
-
-      {(installAvailable || installed || offlineStatus !== 'idle') && (<section>
-        <h3 className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--text-quaternary)]">{t("pwa.app_installation")}</h3>
-        {(installAvailable || installed) && (<SettingRow title={t("pwa.install_inkstone")} description={t("pwa.install_description")}>
-            {installed
-                ? <Badge tone="success">{t("pwa.installed")}</Badge>
-                : <Button size="sm" variant="secondary" icon={<Download size={13}/>} loading={installing} onClick={() => void install()}>{t("pwa.install")}</Button>}
-          </SettingRow>)}
-        {offlineStatus !== 'idle' && (<SettingRow
-          title={t("pwa.complete_offline_access")}
-          description={offlineStatus === 'ready'
-            ? t("pwa.complete_offline_ready_description")
-            : offlineStatus === 'error'
-                ? t("pwa.complete_offline_retry_description")
-                : t("pwa.complete_offline_preparing_description")}>
-          <Badge tone={offlineStatus === 'ready' ? 'success' : offlineStatus === 'error' ? 'warning' : 'neutral'}>
-            {offlineStatus === 'ready'
-                ? t("pwa.complete_offline_ready")
-                : offlineStatus === 'error'
-                    ? t("pwa.waiting_for_network")
-                    : t("pwa.preparing_progress", {
-                        completed: String(offlineCompleted),
-                        total: String(offlineTotal),
-                    })}
-          </Badge>
-        </SettingRow>)}
       </section>)}
 
       <section className="overflow-hidden rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)]">
