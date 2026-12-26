@@ -263,11 +263,6 @@ export function LoginPage() {
         )}
 
         <div className="mt-6 space-y-2 text-center md:mt-8">
-          {site?.initialized && !site.registrationOpen && (
-            <p className="text-[11.5px] leading-relaxed text-[var(--text-quaternary)]">
-              {t("auth.this_is_a_private_instance_registration_is_closed_so_only_existing_accou")}
-            </p>
-          )}
           {(caption ?? t("auth.live_split_view_markdown_preview_realtime_multi_device_sync_multiple_web")) && <p className="text-[11px] tracking-[0.04em] text-[var(--text-quaternary)]">
             {caption ?? t("auth.live_split_view_markdown_preview_realtime_multi_device_sync_multiple_web")}
           </p>}
