@@ -52,6 +52,8 @@ import {
 
 export interface McpAuthProps {
   userId: string
+  keyId?: string
+  epoch?: number
   role: 'owner' | 'member'
   scopes: string[]
 }

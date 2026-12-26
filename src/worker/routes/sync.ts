@@ -1,3 +1,4 @@
+import { combinedPredicate, folderVisible, tagVisible, type Policy } from '../permissions/policy'
 import { Hono } from 'hono'
 import { LIMITS } from '@shared/constants'
 import type { SyncDeletion, SyncResponse } from '@shared/types'
@@ -77,6 +78,10 @@ syncRoutes.get('/', requireAuth, async (c) => {
   )
     .bind(userId, since, LIMITS.syncBatchSize)
     .all<{ seq: number; entity: string; entity_id: string; op: string }>()
+
+  if (changes.some(change => change.entity === 'access')) {
+    return c.json(await fullSnapshot(c.env.DB, userId, hi, ''))
+  }
 
   const cursor = changes.length ? changes[changes.length - 1]!.seq : since
   const hasMore = changes.length === LIMITS.syncBatchSize && cursor < hi
@@ -203,24 +208,25 @@ syncRoutes.get('/ws', requireAuth, async (c) => {
 })
 
 
-async function fullSnapshot(
+export async function fullSnapshot(
   db: D1Database,
   userId: string,
   cursor: number,
   after: string,
+  policies: Policy[] = [],
 ): Promise<SyncResponse> {
   const [notes, folders, tags] = await Promise.all([
     db
       .prepare(
         `SELECT ${NOTE_COLUMNS} FROM notes n WHERE n.user_id = ?1
-          AND n.id > ?2 ORDER BY n.id ASC LIMIT ?3`,
+          AND n.id > ?2 AND ${combinedPredicate(policies, 'read')} ORDER BY n.id ASC LIMIT ?3`,
       )
       .bind(userId, after, LIMITS.syncBatchSize + 1)
       .all<NoteRow>(),
     !after
       ? db
           .prepare(
-            `SELECT ${FOLDER_SELECT} FROM folders f WHERE f.user_id = ?1 AND f.deleted_at IS NULL
+            `SELECT ${FOLDER_SELECT} FROM folders f WHERE f.user_id = ?1 AND f.deleted_at IS NULL AND ${folderVisible(policies)}
               ORDER BY f.position ASC`,
           )
           .bind(userId)
@@ -229,8 +235,8 @@ async function fullSnapshot(
     !after
       ? db
           .prepare(
-            `SELECT ${TAG_SELECT} FROM tags t
-             WHERE t.user_id = ?1 ORDER BY t.name COLLATE NOCASE`,
+            `SELECT ${TAG_SELECT.replace('n.is_archived = 0)', 'n.is_archived = 0 AND ' + combinedPredicate(policies, 'read') + ')')} FROM tags t
+             WHERE t.user_id = ?1 AND ${tagVisible(policies)} ORDER BY t.name COLLATE NOCASE`,
           )
           .bind(userId)
           .all<TagRow>()

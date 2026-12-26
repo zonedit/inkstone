@@ -1,3 +1,4 @@
+import { accountAccess } from '../permissions/policy'
 import {
   AuthorizationError,
   type AuthRequest,
@@ -108,6 +109,7 @@ mcpAuthorizeRoutes.post('/authorize', async (c) => {
     },
     props: {
       userId: user.id,
+      epoch: (await accountAccess(c.env.DB, user.id)).epoch,
       role: user.role,
       scopes,
     },

@@ -1,3 +1,5 @@
+import type { AccessPolicy } from '@shared/access'
+import { AccessEditor } from './AccessEditor'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
@@ -45,6 +47,9 @@ export function McpSettings() {
   const [busy, setBusy] = useState<BusyAction>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [keyName, setKeyName] = useState('')
+  const [keyPolicy, setKeyPolicy] = useState<AccessPolicy>({ mode: 'rules', rules: [] })
+  const [editingKey, setEditingKey] = useState<string | null>(null)
+  const [keyPassword, setKeyPassword] = useState('')
   const [newToken, setNewToken] = useState<string | null>(null)
   const mountedRef = useRef(true)
   const busyRef = useRef<BusyAction>(null)
@@ -172,13 +177,14 @@ export function McpSettings() {
     }
     if (!begin('keyCreate')) return
     try {
-      const result = await api.mcp.createKey(name)
+      const result = await api.mcp.createKey(name, keyPolicy)
       if (mountedRef.current) {
         setInfo((current) => current && ({
           ...current,
           apiKeys: [result.key, ...current.apiKeys],
         }))
         setKeyName('')
+        setKeyPolicy({ mode: 'rules', rules: [] })
         setNewToken(result.token)
       }
       toast({ title: t('settings.mcp_api_key_created'), tone: 'success' })
@@ -416,6 +422,9 @@ export function McpSettings() {
           </div>
         )}
 
+        <div className="mb-3">
+          <AccessEditor value={keyPolicy} onChange={setKeyPolicy} ownResources />
+        </div>
         <div className="mb-2 flex items-center gap-2">
           <Input
             value={keyName}
@@ -432,6 +441,18 @@ export function McpSettings() {
           </Button>
         </div>
 
+        {editingKey && <div className="mb-3 space-y-2 rounded border border-[var(--border-default)] p-3">
+          <AccessEditor value={keyPolicy} onChange={setKeyPolicy} ownResources />
+          <Input type="password" autoComplete="current-password" placeholder={t('access.current_password')}
+            value={keyPassword} onChange={e => setKeyPassword(e.target.value)} />
+          <Button disabled={!keyPassword} onClick={() => {
+            void api.mcp.keyPermissions(editingKey, keyPolicy, keyPassword).then(() => {
+              setInfo(current => current && ({ ...current, apiKeys: current.apiKeys.map(k => k.id === editingKey ? { ...k, policy: keyPolicy } : k) }))
+              setEditingKey(null); setKeyPassword('')
+            }).catch(fail)
+          }}>{t('access.save')}</Button>
+          <Button variant="ghost" onClick={() => { setEditingKey(null); setKeyPassword(''); setKeyPolicy({ mode: 'rules', rules: [] }) }}>{t('access.cancel')}</Button>
+        </div>}
         {info.apiKeys.length ? (
           <div className="overflow-hidden rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)]">
             {info.apiKeys.map((key) => (
@@ -450,6 +471,9 @@ export function McpSettings() {
                     {' · '}{t('settings.mcp_granted_at', { time: fullTime(key.createdAt) })}
                   </div>
                 </div>
+                <Button size="sm" variant="ghost" disabled={displayOnly} onClick={() => {
+                  setEditingKey(key.id); setKeyPolicy(key.policy ?? { mode: 'all' }); setKeyPassword('')
+                }}>{t('access.manage')}</Button>
                 <Tooltip label={t('settings.mcp_api_key_revoke')} side="left">
                   <IconButton
                     label={t('settings.mcp_api_key_revoke')}

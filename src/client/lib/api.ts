@@ -1,3 +1,4 @@
+import type { AccessPolicy, ManagedUser } from '@shared/access'
 import { CLIENT_HEADER } from '@shared/constants'
 import type { MarkdownBackupManifest } from '@shared/backup-format'
 import type {
@@ -445,6 +446,22 @@ export const api = {
     stats: () => request<Record<string, number>>('/api/settings/stats'),
   },
 
+  users: {
+    list: () => request<{ users: ManagedUser[] }>('/api/users'),
+    create: (username: string, password: string, currentPassword: string) =>
+      request<{ id: string }>('/api/users', { method: 'POST', body: { username, password, currentPassword } }),
+    update: (id: string, name: string, currentPassword: string) =>
+      request('/api/users/' + encodeURIComponent(id), { method: 'PATCH', body: { name, currentPassword } }),
+    status: (id: string, disabled: boolean, currentPassword: string) =>
+      request('/api/users/' + encodeURIComponent(id) + '/status', { method: 'PUT', body: { disabled, currentPassword } }),
+    reset: (id: string, newPassword: string, currentPassword: string) =>
+      request('/api/users/' + encodeURIComponent(id) + '/reset-password', { method: 'POST', body: { newPassword, currentPassword } }),
+    permissions: (id: string, policy: AccessPolicy, version: number, currentPassword: string) =>
+      request<{ policy: AccessPolicy; version: number }>('/api/users/' + encodeURIComponent(id) + '/permissions',
+        { method: 'PUT', body: { policy, version, currentPassword } }),
+    audit: (id: string) => request<{ records: Array<{ action: string; created_at: number }> }>('/api/users/' + encodeURIComponent(id) + '/audit'),
+  },
+
   mcp: {
     get: () => request<McpSettingsInfo>('/api/mcp'),
     save: (body: {
@@ -458,8 +475,11 @@ export const api = {
     }>('/api/mcp', { method: 'PUT', body }),
     revokeGrant: (id: string) => request<{ ok: true }>(`/api/mcp/grants/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     revokeAllGrants: () => request<{ ok: true; revoked: number }>('/api/mcp/grants/revoke-all', { method: 'POST' }),
-    createKey: (name: string) =>
-      request<{ key: McpApiKey; token: string }>('/api/mcp/keys', { method: 'POST', body: { name } }),
+    createKey: (name: string, policy: AccessPolicy) =>
+      request<{ key: McpApiKey; token: string }>('/api/mcp/keys', { method: 'POST', body: { name, policy } }),
+    keyPermissions: (id: string, policy: AccessPolicy, currentPassword: string) =>
+      request<{ policy: AccessPolicy }>('/api/mcp/keys/' + encodeURIComponent(id) + '/permissions',
+        { method: 'PUT', body: { policy, currentPassword } }),
     revokeKey: (id: string) =>
       request<{ ok: true }>(`/api/mcp/keys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     aiSearch: {

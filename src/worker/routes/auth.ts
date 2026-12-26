@@ -1,3 +1,4 @@
+import { accountAccess } from '../permissions/policy'
 import { Hono, type Context } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { DEFAULT_SETTINGS } from '@shared/constants'
@@ -79,9 +80,9 @@ function throttleIdentity(username: string): string {
   return USERNAME_PATTERN.test(username) ? username : '_invalid'
 }
 
-async function rotateSession(c: Context<AppBindings>, userId: string): Promise<string> {
+async function rotateSession(c: Context<AppBindings>, userId: string, expectedHash?: string): Promise<string> {
   await destroyPresentedSessions(c)
-  return createSession(c.env.DB, userId)
+  return createSession(c.env.DB, userId, expectedHash)
 }
 
 async function destroyPresentedSessions(c: Context<AppBindings>): Promise<void> {
@@ -223,6 +224,8 @@ authRoutes.post('/login', async (c) => {
     throw new ApiError(401, 'invalid_credentials', "Incorrect username or password")
   }
 
+  if ((await accountAccess(db, row.id)).disabled) throw ApiError.forbidden('Account disabled')
+
   // A successful sign-in proves this identity and IP are legitimate:
   // clear every throttling key (identity, IP, and account level) so a
   // shared IP / NAT is never locked out by a full window of attempts.
@@ -235,7 +238,7 @@ authRoutes.post('/login', async (c) => {
     return c.json(await createTotpLoginChallenge(db, row.id, row.password_hash))
   }
 
-  const token = await rotateSession(c, row.id)
+  const token = await rotateSession(c, row.id, row.password_hash)
   writeSessionCookie(c, token)
   return c.json(await sessionInfo(c.env, rowToUser(row)))
 })
@@ -358,7 +361,7 @@ authRoutes.post('/password', async (c) => {
   }
 
   await destroyOtherSessions(db, user.id, c.get('sessionId'))
-  const token = await rotateSession(c, user.id)
+  const token = await rotateSession(c, user.id, newHash)
   writeSessionCookie(c, token)
   return c.json({ ok: true })
 })

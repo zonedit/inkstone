@@ -1,3 +1,4 @@
+import type { AccessPolicy } from './access'
 
 
 
@@ -541,6 +542,7 @@ export interface McpGrant {
 }
 
 export interface McpApiKey {
+  policy: AccessPolicy
   id: string
   name: string
   scopes: string[]

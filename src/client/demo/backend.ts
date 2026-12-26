@@ -1060,6 +1060,7 @@ function demoMcpSettings(now = Date.now()): McpSettingsInfo {
     apiKeys: [{
       id: 'demo-api-key',
       name: 'Automation key',
+      policy: { mode: 'all' },
       scopes: ['notes:read', 'notes:write'],
       createdAt: now - 14 * 24 * 60 * 60 * 1000,
       lastUsedAt: now - 18 * 60 * 1000,

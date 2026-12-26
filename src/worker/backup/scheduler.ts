@@ -1,3 +1,4 @@
+import { accountAccess } from '../permissions/policy'
 import { LIMITS, mergeSettings } from '@shared/constants'
 import { backupIntervalMs } from '@shared/backup-schedule'
 import type { Env } from '../env'
@@ -53,6 +54,8 @@ export async function runScheduledBackups(env: Env): Promise<void> {
 
     await forEachConcurrent(users, 2, async (user) => {
       try {
+        const access = await accountAccess(env.DB, user.id)
+        if (access.disabled || access.policy.mode !== 'all') return
         const settings = mergeSettings(parse(user.settings))
         const interval = backupIntervalMs(settings.backup.schedule, user.last_success_at ?? now)
         if (!interval) return

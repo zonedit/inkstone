@@ -1,3 +1,5 @@
+import { enforceWebAccess } from './permissions/web'
+import { usersRoutes } from './routes/users'
 import { Hono } from 'hono'
 import { initializeDatabase } from './db/schema'
 import { ApiError, errorResponse } from './lib/errors'
@@ -66,6 +68,7 @@ export function createApp() {
 
   app.use('/api/*', loadSession)
   app.use('/authorize', loadSession)
+  app.use('/api/*', enforceWebAccess)
 
   app.get('/api/health', async (c) => {
     const database = c.get('database')
@@ -97,6 +100,7 @@ export function createApp() {
   app.route('/api/settings', settingsRoutes)
   app.route('/api/update', updateRoutes)
   app.route('/api/mcp', mcpSettingsRoutes)
+  app.route('/api/users', usersRoutes)
   app.route('/api/share', shareManageRoutes)
   app.route('/api/public', shareRoutes)
   app.route('/api', transferRoutes)

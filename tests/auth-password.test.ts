@@ -31,6 +31,7 @@ beforeEach(async () => {
   sqlite = new DatabaseSync(':memory:')
   sqlite.exec(`
     CREATE TABLE users (id TEXT PRIMARY KEY, password_hash TEXT NOT NULL);
+    CREATE TABLE account_access (user_id TEXT PRIMARY KEY, disabled INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id TEXT, expires_at INTEGER, created_at INTEGER);
     CREATE TABLE totp_login_challenges (
       id TEXT PRIMARY KEY, user_id TEXT, expires_at INTEGER, created_at INTEGER, claimed_by TEXT

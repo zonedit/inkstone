@@ -537,6 +537,26 @@ const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
     version: 13,
     statements: [BACKUP_ARCHIVES_TABLE, BACKUP_ARCHIVES_INDEX],
   },
+  {
+    version: 14,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS account_access (
+        user_id TEXT PRIMARY KEY, disabled INTEGER NOT NULL DEFAULT 0,
+        policy TEXT NOT NULL DEFAULT '{"mode":"all"}', version INTEGER NOT NULL DEFAULT 1,
+        auth_epoch INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS mcp_key_access (
+        key_id TEXT PRIMARY KEY, policy TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1
+      )`,
+      `INSERT OR IGNORE INTO mcp_key_access (key_id, policy) SELECT id, '{"mode":"all"}' FROM mcp_api_keys`,
+      `CREATE TABLE IF NOT EXISTS access_audit (
+        id TEXT PRIMARY KEY, actor_id TEXT NOT NULL, target_id TEXT NOT NULL,
+        action TEXT NOT NULL, created_at INTEGER NOT NULL
+      )`,
+      `CREATE INDEX IF NOT EXISTS idx_access_audit_target ON access_audit(target_id, created_at DESC)`,
+    ],
+  },
 ]
 
 const FTS_STATEMENT = `CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(

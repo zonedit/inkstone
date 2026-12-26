@@ -1,3 +1,6 @@
+import { NONE, policySchema, validatePolicyOwnership } from '../permissions/policy'
+import { newId } from '../lib/id'
+import { requireCurrentPassword } from '../lib/reauth'
 import { Hono } from 'hono'
 import type { AppBindings } from '../env'
 import { ApiError } from '../lib/errors'
@@ -88,11 +91,31 @@ mcpSettingsRoutes.put('/', async (c) => {
 mcpSettingsRoutes.post('/keys', async (c) => {
   const user = c.get('user')
   if (!await isMcpEnabled(c.env.DB)) throw ApiError.conflict('MCP is disabled')
-  const body = await readJson<{ name?: unknown }>(c, JSON_BODY_LIMITS.small)
+  const body = await readJson<{ name?: unknown; policy?: unknown }>(c, JSON_BODY_LIMITS.settings)
   const name = typeof body.name === 'string' ? body.name.trim() : ''
   if (!name || name.length > 80) throw ApiError.badRequest('name must be 1-80 characters')
-  const created = await createMcpApiKey(c.env.DB, user.id, name)
+  const parsed = policySchema.safeParse(body.policy ?? NONE)
+  if (!parsed.success) throw ApiError.badRequest('Invalid permission policy')
+  await validatePolicyOwnership(c.env.DB, user.id, parsed.data)
+  const created = await createMcpApiKey(c.env.DB, user.id, name, parsed.data)
   return c.json({ key: created.record, token: created.token }, 201)
+})
+
+mcpSettingsRoutes.put('/keys/:id/permissions', async c => {
+  const id = c.req.param('id'), userId = c.get('userId')
+  const body = await readJson<{ policy?: unknown; currentPassword?: string }>(c, JSON_BODY_LIMITS.settings)
+  await requireCurrentPassword(c.env.DB, userId, body.currentPassword)
+  const parsed = policySchema.safeParse(body.policy)
+  if (!parsed.success) throw ApiError.badRequest('Invalid permission policy')
+  await validatePolicyOwnership(c.env.DB, userId, parsed.data)
+  const result = await c.env.DB.prepare(`INSERT INTO mcp_key_access (key_id, policy)
+    SELECT id, ?1 FROM mcp_api_keys WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL
+    ON CONFLICT(key_id) DO UPDATE SET policy = excluded.policy, version = mcp_key_access.version + 1`)
+    .bind(JSON.stringify(parsed.data), id, userId).run()
+  if (!result.meta.changes) throw ApiError.notFound('API key not found')
+  await c.env.DB.prepare('INSERT INTO access_audit (id, actor_id, target_id, action, created_at) VALUES (?1, ?2, ?2, ?3, ?4)')
+    .bind(newId(), userId, 'mcp.permissions.update', Date.now()).run()
+  return c.json({ policy: parsed.data })
 })
 
 mcpSettingsRoutes.delete('/keys/:id', async (c) => {

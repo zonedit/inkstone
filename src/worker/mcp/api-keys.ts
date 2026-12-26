@@ -10,6 +10,7 @@
 import { sha256Hex, toBase64Url } from '../lib/encoding'
 import { ApiError } from '../lib/errors'
 import { newId } from '../lib/id'
+import { NONE, keyPolicy, type Policy } from '../permissions/policy'
 import { getMcpPreferences, grantedMcpScopes, MCP_SUPPORTED_SCOPES } from './settings'
 
 const KEY_PREFIX = 'ink_'
@@ -21,6 +22,7 @@ export interface McpApiKeyRecord {
   id: string
   name: string
   scopes: string[]
+  policy: Policy
   createdAt: number
   lastUsedAt: number | null
 }
@@ -28,10 +30,12 @@ export interface McpApiKeyRecord {
 export interface McpApiKeyAuth {
   userId: string
   role: 'owner' | 'member'
+  keyId: string
   scopes: string[]
 }
 
 interface ApiKeyRow {
+  id: string
   user_id: string
   role: string
   scopes: string
@@ -56,6 +60,7 @@ export async function createMcpApiKey(
   db: D1Database,
   userId: string,
   name: string,
+  policy: Policy = NONE,
 ): Promise<{ record: McpApiKeyRecord; token: string }> {
   const token = generateApiKey()
   const keyHash = await sha256Hex(token)
@@ -63,19 +68,20 @@ export async function createMcpApiKey(
   const now = Date.now()
   const preferences = await getMcpPreferences(db, userId)
   const scopes = grantedMcpScopes(MCP_SUPPORTED_SCOPES, preferences)
-  const inserted = await db.prepare(
+  const insertKey = db.prepare(
     `INSERT INTO mcp_api_keys (id, user_id, name, key_hash, scopes, created_at)
      SELECT ?1, ?2, ?3, ?4, ?5, ?6
       WHERE (SELECT COUNT(*) FROM mcp_api_keys
               WHERE user_id = ?2 AND revoked_at IS NULL) < ?7`,
-  ).bind(id, userId, name, keyHash, scopes.join(' '), now, ACTIVE_KEYS_MAX).run()
-  if (!inserted.meta.changes) {
+  ).bind(id, userId, name, keyHash, scopes.join(' '), now, ACTIVE_KEYS_MAX)
+  const [inserted] = await db.batch([insertKey, db.prepare('INSERT INTO mcp_key_access (key_id, policy) SELECT id, ?1 FROM mcp_api_keys WHERE id = ?2').bind(JSON.stringify(policy), id)])
+  if (!inserted?.meta.changes) {
     throw ApiError.conflict(
       `An account can have at most ${ACTIVE_KEYS_MAX} active MCP API keys`,
     )
   }
   return {
-    record: { id, name, scopes, createdAt: now, lastUsedAt: null },
+    record: { id, name, scopes, policy, createdAt: now, lastUsedAt: null },
     token,
   }
 }
@@ -93,13 +99,14 @@ export async function listMcpApiKeys(db: D1Database, userId: string): Promise<Mc
     created_at: number
     last_used_at: number | null
   }>()
-  return results.map((row) => ({
+  return Promise.all(results.map(async (row) => ({
+    policy: await keyPolicy(db, row.id),
     id: row.id,
     name: row.name,
     scopes: row.scopes.split(' ').filter(Boolean),
     createdAt: row.created_at,
     lastUsedAt: row.last_used_at,
-  }))
+  })))
 }
 
 export async function revokeMcpApiKey(
@@ -120,6 +127,7 @@ export async function purgeRevokedMcpApiKeys(
   limit = 500,
 ): Promise<void> {
   const capped = Math.max(1, Math.min(1_000, Math.trunc(limit)))
+  await db.prepare('DELETE FROM mcp_key_access WHERE key_id NOT IN (SELECT id FROM mcp_api_keys)').run()
   await db.prepare(
     `DELETE FROM mcp_api_keys WHERE rowid IN (
        SELECT rowid FROM mcp_api_keys
@@ -142,7 +150,7 @@ export async function verifyMcpApiKey(
   if (!parsed) return null
   const keyHash = await sha256Hex(parsed)
   const row = await db.prepare(
-    `SELECT k.user_id, k.scopes, k.last_used_at, u.role
+    `SELECT k.id, k.user_id, k.scopes, k.last_used_at, u.role
        FROM mcp_api_keys k JOIN users u ON u.id = k.user_id
       WHERE k.key_hash = ?1 AND k.revoked_at IS NULL`,
   ).bind(keyHash).first<ApiKeyRow>()
@@ -153,6 +161,7 @@ export async function verifyMcpApiKey(
       .bind(now, keyHash, now - LAST_USED_WRITE_INTERVAL_MS).run()
   }
   return {
+    keyId: row.id,
     userId: row.user_id,
     role: row.role === 'owner' ? 'owner' : 'member',
     scopes: row.scopes.split(' ').filter(Boolean),

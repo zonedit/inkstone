@@ -223,7 +223,7 @@ export async function createMcpFolder(
 ) {
   const id = input.folderId ?? newId()
   if (!isValidId(id)) throw ApiError.badRequest('folder_id must be a valid Inkstone id')
-  const request = { ...input, folderId: id }
+  const request = input
   return runIdempotent({
     db: context.env.DB,
     userId: context.userId,
@@ -231,8 +231,9 @@ export async function createMcpFolder(
     tool: 'create_folder',
     request,
     recovery: { folderId: id },
-    recover: async () => {
-      const folder = await loadFolderOrNull(context.env.DB, context.userId, id)
+    recover: async recovery => {
+      const savedId = typeof recovery?.folderId === 'string' ? recovery.folderId : ''
+      const folder = savedId ? await loadFolderOrNull(context.env.DB, context.userId, savedId) : null
       if (!folder) return null
       const matches = folder.parent_id === (input.parentId ?? null)
         && folder.name.toLowerCase() === normalizeFolderName(input.name).toLowerCase()
@@ -275,10 +276,11 @@ export async function createMcpTag(
     userId: context.userId,
     operationId: input.operationId,
     tool: 'create_tag',
-    request: { ...input, tagId: id },
+    request: input,
     recovery: { tagId: id },
-    recover: async () => {
-      const tag = await loadTagOrNull(context.env.DB, context.userId, id)
+    recover: async recovery => {
+      const savedId = typeof recovery?.tagId === 'string' ? recovery.tagId : ''
+      const tag = savedId ? await loadTagOrNull(context.env.DB, context.userId, savedId) : null
       if (!tag) return null
       const matches = tag.name.toLowerCase() === normalizeTagName(input.name).toLowerCase()
         && tag.color === organizerColorOrNull(input.color)
@@ -846,10 +848,11 @@ export async function uploadMcpAttachment(
     userId: context.userId,
     operationId: input.operationId,
     tool: 'upload_attachment',
-    request: { ...input, attachmentId: id },
+    request: input,
     recovery: { attachmentId: id },
-    recover: async () => {
-      const row = await loadAttachmentMeta(context.env.DB, context.userId, id)
+    recover: async recovery => {
+      const savedId = typeof recovery?.attachmentId === 'string' ? recovery.attachmentId : ''
+      const row = savedId ? await loadAttachmentMeta(context.env.DB, context.userId, savedId) : null
       if (!row || row.note_id !== (input.noteId ?? null) || row.filename !== input.filename
         || row.size !== bytes.byteLength || row.sha256 !== digest) return null
       return {

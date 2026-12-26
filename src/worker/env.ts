@@ -36,6 +36,7 @@ export interface DatabaseState {
 
 export interface Variables {
 
+  accessPolicies: import('./permissions/policy').Policy[]
   database: DatabaseState
   userId: string
 

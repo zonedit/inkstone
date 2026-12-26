@@ -1,3 +1,4 @@
+import { assertStableTags, isRestricted, type Policy } from '../permissions/policy'
 import { LIMITS } from '@shared/constants'
 import { countText, deriveExcerpt, deriveTitle } from '@shared/markdown-utils'
 import { truncateText, utf8ByteLength } from '@shared/text-utils'
@@ -22,6 +23,7 @@ export interface McpWriteContext {
   userId: string
   ftsEnabled: boolean
   executionCtx: ExecutionContext
+  policies?: Policy[]
 }
 
 export async function createMcpNote(
@@ -282,6 +284,9 @@ async function patchNote(
     isArchived?: boolean
   },
 ): Promise<Note> {
+  if (context.policies && isRestricted(context.policies) && patch.content !== undefined) {
+    await assertStableTags(context.env.DB, context.userId, row.id, patch.content, context.policies)
+  }
   const now = Math.max(Date.now(), row.updated_at + 1)
   const sets: string[] = []
   const binds: unknown[] = []

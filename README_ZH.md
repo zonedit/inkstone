@@ -108,3 +108,6 @@ tests/        跨模块回归测试
 ## 许可证
 
 Inkstone 使用 [GNU Lesser General Public License v3.0 only](./LICENSE)，SPDX 标识为 `LGPL-3.0-only`。
+
+
+[Account and MCP access control](./ACCESS_CONTROL.md)

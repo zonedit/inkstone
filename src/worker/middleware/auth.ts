@@ -8,6 +8,7 @@ import {
   SESSION_RENEW_BEFORE_MS,
   SESSION_TTL_MS,
 } from '@shared/constants'
+import { accountAccess } from '../permissions/policy'
 import { destroySession, hashToken, isSessionToken, renewSession } from '../lib/session-store'
 import { ApiError } from '../lib/errors'
 import type { AppBindings, Variables } from '../env'
@@ -68,7 +69,7 @@ export const loadSession = createMiddleware<AppBindings>(async (c, next) => {
       .first<SessionUserRow>()
 
     if (row?.session_id) {
-      if (!row.id) {
+      if (!row.id || (await accountAccess(c.env.DB, row.id)).disabled) {
         await destroySession(c.env.DB, token)
         continue
       } else {

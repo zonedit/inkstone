@@ -1,3 +1,5 @@
+import { createScopedMcpServer } from './scoped'
+import { isRestricted, requestPolicies } from '../permissions/policy'
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { WorkerEntrypoint } from 'cloudflare:workers'
 import { createMcpHandler } from 'agents/mcp/server'
@@ -5,6 +7,7 @@ import { createApp } from '../app'
 import { initializeDatabase } from '../db/schema'
 import type { Env } from '../env'
 import { consumeAttemptBudget, ThrottleError } from '../lib/throttle'
+import { accountAccess } from '../permissions/policy'
 import { verifyMcpApiKey } from './api-keys'
 import { createInkstoneMcpServer, type McpAuthProps } from './server'
 import { isMcpEnabled, MCP_SUPPORTED_SCOPES } from './settings'
@@ -22,13 +25,17 @@ export class InkstoneMcpApi extends WorkerEntrypoint<Env, McpAuthProps> {
     const user = await this.env.DB.prepare(`SELECT role FROM users WHERE id = ?1`)
       .bind(auth.userId)
       .first<{ role: string }>()
+    const access = await accountAccess(this.env.DB, auth.userId)
+    if (access.disabled || (!auth.keyId && (auth.epoch ?? 0) !== access.epoch)) return Response.json({ error: 'Account access revoked' }, { status: 403 })
+    if (auth.keyId && !await this.env.DB.prepare('SELECT id FROM mcp_api_keys WHERE id = ?1 AND user_id = ?2 AND revoked_at IS NULL').bind(auth.keyId, auth.userId).first()) return Response.json({ error: 'Key revoked' }, { status: 401 })
     if (!user) return Response.json({ error: 'Inkstone account no longer exists' }, { status: 401 })
 
     const requestUrl = new URL(request.url)
     const origin = canonicalOrigin(request, this.env.PUBLIC_URL)
     const canonicalHost = new URL(origin).hostname
+    const policies = await requestPolicies(this.env.DB, auth.userId, auth.keyId)
     const handler = createMcpHandler(
-      () => createInkstoneMcpServer({
+      () => (isRestricted(policies) ? createScopedMcpServer : createInkstoneMcpServer)({
         env: this.env,
         auth: { ...auth, role: user.role === 'owner' ? 'owner' : 'member' },
         origin,
@@ -105,7 +112,7 @@ function providerForOrigin(origin: string, env: Env): OAuthProvider<Env> {
       const auth = await verifyMcpApiKey(env.DB, token)
       if (!auth) return null
       return {
-        props: { userId: auth.userId, role: auth.role, scopes: auth.scopes },
+        props: { userId: auth.userId, keyId: auth.keyId, role: auth.role, scopes: auth.scopes },
         audience: mcpResource,
       }
     },

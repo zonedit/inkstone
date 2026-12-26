@@ -1,3 +1,4 @@
+import { combinedPredicate, isRestricted, requireNote } from '../permissions/policy'
 import { Hono } from 'hono'
 import { LIMITS } from '@shared/constants'
 import { countText, deriveExcerpt, extractTags, normalizeLinkKey, replaceWikiLinkTarget } from '@shared/markdown-utils'
@@ -66,7 +67,7 @@ notesRoutes.get('/', async (c) => {
   const cursor = parseNotesListCursor(c.req.query('cursor'), view, sort, order)
 
   const binds: unknown[] = [userId]
-  let where = 'n.user_id = ?1'
+  let where = 'n.user_id = ?1 AND ' + combinedPredicate(c.get('accessPolicies') ?? [], 'read')
 
   if (view === 'trash') {
     where += ' AND n.deleted_at IS NOT NULL'
@@ -284,7 +285,11 @@ notesRoutes.post('/', async (c) => {
     )
       .bind(id, userId)
       .first<NoteRow>()
-    if (existing) return c.json(toNote(existing))
+    if (existing) {
+      const policies = c.get('accessPolicies') ?? []
+      if (isRestricted(policies)) await requireNote(c.env.DB, userId, id, policies, 'read')
+      return c.json(toNote(existing))
+    }
     const collision = await c.env.DB.prepare(`SELECT user_id FROM notes WHERE id = ?1`)
       .bind(id)
       .first<{ user_id: string }>()
@@ -331,6 +336,9 @@ notesRoutes.post('/', async (c) => {
     .bind(id, userId)
     .first<NoteRow>()
   if (!created) throw ApiError.conflict('This note id is already in use')
+  if (!insertResult?.meta.changes && isRestricted(c.get('accessPolicies') ?? [])) {
+    await requireNote(c.env.DB, userId, id, c.get('accessPolicies'), 'read')
+  }
   await broadcastCursor(c)
   if (insertResult?.meta.changes) {
     await enqueueNoteIndex(c.env.DB, userId, id, 'embed')

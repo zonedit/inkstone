@@ -1,3 +1,4 @@
+import { ApiError } from './errors'
 import { SESSION_TTL_MS } from '@shared/constants'
 import { utf8 } from './encoding'
 
@@ -20,13 +21,16 @@ export function isSessionToken(token: string): boolean {
   return /^[a-f0-9]{64}$/.test(token)
 }
 
-export async function createSession(db: D1Database, userId: string): Promise<string> {
+export async function createSession(db: D1Database, userId: string, expectedHash?: string): Promise<string> {
   const token = newSessionToken()
   const now = Date.now()
-  await db
-    .prepare(`INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?1, ?2, ?3, ?4)`)
-    .bind(await hashToken(token), userId, now + SESSION_TTL_MS, now)
-    .run()
+  const inserted = await db.prepare(`INSERT INTO sessions (id, user_id, expires_at, created_at)
+    SELECT ?1, id, ?2, ?3 FROM users WHERE id = ?4
+      AND (?5 IS NULL OR password_hash = ?5)
+      AND NOT EXISTS (SELECT 1 FROM account_access WHERE user_id = ?4 AND disabled = 1)`)
+    .bind(await hashToken(token), now + SESSION_TTL_MS, now, userId, expectedHash ?? null).run()
+  if (!inserted.meta.changes) throw ApiError.unauthenticated()
+
   return token
 }
 
