@@ -154,16 +154,16 @@ export function AboutSettings() {
             <p className="mt-1 text-[11.5px] text-[var(--text-tertiary)]">{t('settings.about_project_description')}</p>
           </div>
         </div>
-        <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+        <div className="grid grid-cols-2 divide-x divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
           {[
             { url: GITHUB_REPOSITORY_URL, title: t('settings.project_repository'), path: 'zonedit/inkstone' },
             { url: GITHUB_UPSTREAM_URL, title: t('settings.upstream_repository'), path: 'shuaiplus/inkstone' },
           ].map(({ url, title, path }) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-2.5 px-4 py-3 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]">
+            className="flex min-w-0 items-center gap-2 px-3 py-2.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]">
             <GitFork size={15} className="shrink-0 text-[var(--text-tertiary)]"/>
             <span className="min-w-0 flex-1">
-              <span className="block text-[12.5px] font-medium">{title}</span>
-              <span className="block text-[11px] text-[var(--text-tertiary)]">{path}</span>
+              <span className="block truncate text-[12.5px] font-medium">{title}</span>
+              <span className="block truncate text-[11px] text-[var(--text-tertiary)]">{path}</span>
             </span>
             <ExternalLink size={14} className="shrink-0"/>
           </a>)}
