@@ -1,3 +1,4 @@
+import { useBranding } from '../store/branding'
 import { useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { cn } from '../lib/cn'
 import { prettyCombo } from '../lib/hotkeys'
@@ -5,6 +6,8 @@ import { resolveAvatarSource } from '../lib/avatar'
 
 
 export function Logo({ size = 20, className }: { size?: number; className?: string }) {
+  const customLogo = useBranding(s => s.customLogo)
+  if (customLogo) return <img src="/site-logo" alt="" width={size} height={size} className={cn('object-contain', className)} />
   return (
     <svg
       viewBox="0 0 32 32"

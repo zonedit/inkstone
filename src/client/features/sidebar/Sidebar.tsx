@@ -1,3 +1,4 @@
+import { useBranding } from '../../store/branding'
 import { APP_SHORTCUTS } from '../../lib/shortcuts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowDown, ArrowUp, ChevronRight, Clock, CornerUpLeft, FilePlus2, FileText, FolderClosed, FolderInput, FolderOpen, FolderPlus, Hash, Inbox, LogOut, Moon, MoreHorizontal, Palette, PanelLeft, PanelLeftClose, Pencil, Plus, Settings, Star, Sun, Trash2, Waypoints, } from 'lucide-react';
@@ -32,7 +33,7 @@ export function Sidebar({ collapsed = false, onCollapse, }: {
         <div className="flex min-w-0 items-center gap-[9px] select-none">
           <Logo size={24}/>
           <span className="min-w-0 truncate font-serif text-[15.5px] font-semibold tracking-[0.02em] text-[var(--text-primary)]">
-            {t("common.product_name")}
+            {<BrandName />}
           </span>
         </div>
         {onCollapse && (<Tooltip label={t("sidebar.collapse_navigation")}>
@@ -820,3 +821,5 @@ function leftDropTarget(event: React.DragEvent<HTMLElement>): boolean {
     const next = event.relatedTarget;
     return !(next instanceof Node) || !event.currentTarget.contains(next);
 }
+
+function BrandName() { return <>{useBranding(s => s.name)}</> }

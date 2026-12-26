@@ -289,7 +289,8 @@ async function renderShareShell(
   if (!shell.ok) return shell
   let html = await shell.text()
 
-  const siteName = c.env.APP_NAME || 'Inkstone'
+  const site = await getSiteSettings(c.env.DB)
+  const siteName = site.name
   const expired = row?.expires_at ? row.expires_at < Date.now() : false
   const title = row && !expired && !row.password_hash ? publicShareTitle(row.title) : "Content unavailable"
   const description = row && !expired && !row.password_hash ? row.excerpt : ''
@@ -326,3 +327,4 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 }
+import { getSiteSettings } from '../lib/site-settings'

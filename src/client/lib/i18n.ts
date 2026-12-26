@@ -162,10 +162,6 @@ function detectInitialLocale(): AppLocale {
 }
 function applyLocaleToDom(): void {
     document.documentElement.lang = locale;
-    document.title = t('app.document_title');
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    if (description)
-        description.content = t('app.meta_description');
     const bootLabel = document.querySelector<HTMLElement>('#boot [data-boot-label]');
     if (bootLabel)
         bootLabel.textContent = t('app.boot_label');

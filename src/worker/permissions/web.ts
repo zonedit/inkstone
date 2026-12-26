@@ -18,7 +18,7 @@ export const enforceWebAccess: MiddlewareHandler<AppBindings> = async (c, next) 
   const method = c.req.method
   const db = c.env.DB
   if (path.startsWith('/api/auth/') || path === '/api/health' || path === '/api/settings' ||
-      path === '/api/mcp' || /^\/api\/mcp\/keys(?:\/[a-z0-9]+(?:\/permissions)?)?$/.test(path)) return next()
+      path === '/api/mcp' || /^\/api\/mcp\/keys(?:\/[a-z0-9]+(?:\/(?:permissions|rotate))?)?$/.test(path)) return next()
   if (path === '/api/sync' && method === 'GET') {
     const after = c.req.query('after') ?? ''
     const bound = await db.prepare('SELECT MAX(seq) AS hi FROM changes WHERE user_id = ?1').bind(userId).first<{ hi: number | null }>()

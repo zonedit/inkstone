@@ -121,6 +121,22 @@ export async function revokeMcpApiKey(
   return (result.meta.changes ?? 0) > 0
 }
 
+// Replace the credential in place so permissions and key identity remain unchanged.
+export async function rotateMcpApiKey(db: D1Database, userId: string, id: string): Promise<string> {
+  const current = await db.prepare(
+    'SELECT key_hash FROM mcp_api_keys WHERE id = ?1 AND user_id = ?2 AND revoked_at IS NULL',
+  ).bind(id, userId).first<{ key_hash: string }>()
+  if (!current) throw ApiError.notFound('API key not found')
+  const token = generateApiKey()
+  const hash = await sha256Hex(token)
+  const result = await db.prepare(
+    `UPDATE mcp_api_keys SET key_hash = ?1, last_used_at = NULL
+      WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL AND key_hash = ?4`,
+  ).bind(hash, id, userId, current.key_hash).run()
+  if (!result.meta.changes) throw ApiError.conflict('API key changed during rotation')
+  return token
+}
+
 export async function purgeRevokedMcpApiKeys(
   db: D1Database,
   maxAgeMs = REVOKED_KEY_RETENTION_MS,

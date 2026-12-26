@@ -33,6 +33,7 @@ type BusyAction =
   | 'revoke'
   | 'keyCreate'
   | 'keyRevoke'
+  | 'keyRotate'
   | 'aiSearch'
   | 'aiReindex'
   | 'aiClear'
@@ -51,6 +52,8 @@ export function McpSettings() {
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [keyPassword, setKeyPassword] = useState('')
   const [newToken, setNewToken] = useState<string | null>(null)
+  const [rotatingKey, setRotatingKey] = useState<string | null>(null)
+  const [rotationPassword, setRotationPassword] = useState('')
   const mountedRef = useRef(true)
   const busyRef = useRef<BusyAction>(null)
 
@@ -441,6 +444,25 @@ export function McpSettings() {
           </Button>
         </div>
 
+        {rotatingKey && <div className="mb-3 space-y-2 rounded border border-[var(--border-default)] p-3">
+          <p>{t('site.rotate_help')}</p>
+          <Input type="password" autoComplete="current-password" placeholder={t('access.current_password')}
+            value={rotationPassword} onChange={e => setRotationPassword(e.target.value)} />
+          <Button disabled={!rotationPassword || Boolean(busy)} onClick={() => {
+            if (!begin('keyRotate')) return
+            void api.mcp.rotateKey(rotatingKey, rotationPassword).then(result => {
+              if (mountedRef.current) {
+                setNewToken(result.token)
+                setRotatingKey(null)
+                setRotationPassword('')
+                setInfo(current => current && ({ ...current, apiKeys: current.apiKeys.map(k =>
+                  k.id === rotatingKey ? { ...k, lastUsedAt: null } : k) }))
+              }
+              toast({ title: t('site.rotated'), tone: 'success' })
+            }).catch(fail).finally(finish)
+          }}>{t('site.rotate')}</Button>
+          <Button variant="ghost" disabled={Boolean(busy)} onClick={() => { setRotatingKey(null); setRotationPassword('') }}>{t('access.cancel')}</Button>
+        </div>}
         {editingKey && <div className="mb-3 space-y-2 rounded border border-[var(--border-default)] p-3">
           <AccessEditor value={keyPolicy} onChange={setKeyPolicy} ownResources />
           <Input type="password" autoComplete="current-password" placeholder={t('access.current_password')}
@@ -474,6 +496,9 @@ export function McpSettings() {
                 <Button size="sm" variant="ghost" disabled={displayOnly} onClick={() => {
                   setEditingKey(key.id); setKeyPolicy(key.policy ?? { mode: 'all' }); setKeyPassword('')
                 }}>{t('access.manage')}</Button>
+                <Button size="sm" variant="ghost" disabled={displayOnly || Boolean(busy) || Boolean(newToken)} onClick={() => {
+                  setRotatingKey(key.id); setRotationPassword(''); setEditingKey(null)
+                }}>{t('site.rotate')}</Button>
                 <Tooltip label={t('settings.mcp_api_key_revoke')} side="left">
                   <IconButton
                     label={t('settings.mcp_api_key_revoke')}

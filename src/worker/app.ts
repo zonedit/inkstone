@@ -1,3 +1,5 @@
+import { siteSettingsRoutes } from './routes/site-settings'
+import { getSiteSettings } from './lib/site-settings'
 import { enforceWebAccess } from './permissions/web'
 import { usersRoutes } from './routes/users'
 import { Hono } from 'hono'
@@ -97,6 +99,7 @@ export function createApp() {
   app.route('/api/files', filesRoutes)
   app.route('/api/avatars', avatarRoutes)
   app.route('/api/backup', backupRoutes)
+  app.route('/api/site-settings', siteSettingsRoutes)
   app.route('/api/settings', settingsRoutes)
   app.route('/api/update', updateRoutes)
   app.route('/api/mcp', mcpSettingsRoutes)
@@ -114,7 +117,62 @@ export function createApp() {
   app.route('/', mcpAuthorizeRoutes)
 
 
-  app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw))
+  app.get('/robots.txt', async c => {
+    await initializeDatabase(c.env)
+    const site = await getSiteSettings(c.env.DB)
+    return c.text(site.noIndex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n', 200, { 'Cache-Control': 'no-store' })
+  })
+  app.get('/site-branding', async c => {
+    await initializeDatabase(c.env)
+    const site = await getSiteSettings(c.env.DB)
+    return c.json({ name: site.name, customLogo: Boolean(site.logo) }, 200, { 'Cache-Control': 'no-store' })
+  })
+  app.get('/site-logo', async c => {
+    await initializeDatabase(c.env)
+    const site = await getSiteSettings(c.env.DB)
+    if (!site.logo) return c.env.ASSETS.fetch(new Request(new URL('/inkstone-logo.svg', c.req.url)))
+    const match = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(site.logo)
+    if (!match) return c.notFound()
+    return new Response(Uint8Array.from(atob(match[2]!), ch => ch.charCodeAt(0)), {
+      headers: { 'Content-Type': match[1]!, 'Cache-Control': 'no-store' },
+    })
+  })
+  app.get('/manifest.webmanifest', async c => {
+    await initializeDatabase(c.env)
+    const site = await getSiteSettings(c.env.DB)
+    const original = await c.env.ASSETS.fetch(c.req.raw)
+    if (!original.ok) return original
+    const manifest = await original.json<Record<string, unknown>>()
+    manifest.name = site.name
+    manifest.short_name = site.name
+    manifest.description = site.description
+    if (site.logo) manifest.icons = [{ src: '/site-logo', sizes: 'any', type: site.logo.slice(5, site.logo.indexOf(';')) }]
+    return c.json(manifest, 200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store' })
+  })
+  app.all('*', async c => {
+    const response = await c.env.ASSETS.fetch(c.req.raw)
+    if (!response.headers.get('Content-Type')?.includes('text/html')) return response
+    await initializeDatabase(c.env)
+    const site = await getSiteSettings(c.env.DB)
+    const headers = new Headers(response.headers)
+    headers.delete('Content-Length')
+    headers.delete('ETag')
+    headers.set('Cache-Control', 'no-store')
+    if (site.noIndex) headers.set('X-Robots-Tag', 'noindex, nofollow')
+    const rewriter = new HTMLRewriter()
+      .on('title', { element(el) { el.setInnerContent(site.name) } })
+      .on('meta[name="description"]', { element(el) { el.setAttribute('content', site.description) } })
+      .on('meta[name="apple-mobile-web-app-title"]', { element(el) { el.setAttribute('content', site.name) } })
+      .on('head', { element(el) {
+        const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        if (site.keywords) el.append('<meta name="keywords" content="' + escape(site.keywords) + '">', { html: true })
+        if (site.noIndex) el.append('<meta name="robots" content="noindex, nofollow">', { html: true })
+      } })
+    if (site.logo) rewriter.on('link[rel="icon"], link[rel="apple-touch-icon"]', {
+      element(el) { el.setAttribute('href', '/site-logo') },
+    })
+    return rewriter.transform(new Response(response.body, { status: response.status, statusText: response.statusText, headers }))
+  })
 
   return app
 }

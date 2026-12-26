@@ -1,3 +1,4 @@
+import type { SiteSettings } from '@shared/site-settings'
 import type { AccessPolicy, ManagedUser } from '@shared/access'
 import { CLIENT_HEADER } from '@shared/constants'
 import type { MarkdownBackupManifest } from '@shared/backup-format'
@@ -436,6 +437,12 @@ export const api = {
     runs: () => request<{ runs: BackupRun[] }>('/api/backup/runs'),
   },
 
+  siteSettings: {
+    get: () => request<SiteSettings>('/api/site-settings'),
+    save: (settings: SiteSettings, password: string) => request<SiteSettings>('/api/site-settings', {
+      method: 'PUT', body: { settings, password },
+    }),
+  },
   settings: {
     get: () => request<UserSettings>('/api/settings'),
     save: (body: Partial<UserSettings>) =>
@@ -477,6 +484,8 @@ export const api = {
     revokeAllGrants: () => request<{ ok: true; revoked: number }>('/api/mcp/grants/revoke-all', { method: 'POST' }),
     createKey: (name: string, policy: AccessPolicy) =>
       request<{ key: McpApiKey; token: string }>('/api/mcp/keys', { method: 'POST', body: { name, policy } }),
+    rotateKey: (id: string, currentPassword: string) =>
+      request<{ token: string }>(`/api/mcp/keys/${encodeURIComponent(id)}/rotate`, { method: 'POST', body: { currentPassword } }),
     keyPermissions: (id: string, policy: AccessPolicy, currentPassword: string) =>
       request<{ policy: AccessPolicy }>('/api/mcp/keys/' + encodeURIComponent(id) + '/permissions',
         { method: 'PUT', body: { policy, currentPassword } }),

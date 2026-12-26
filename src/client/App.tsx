@@ -1,3 +1,4 @@
+import { useBranding } from './store/branding'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ConfirmHost } from './components/overlay'
 import { Toaster } from './components/feedback'
@@ -19,6 +20,7 @@ const SharePage = lazy(() =>
 export function App() {
 
   useLocale()
+  useEffect(() => { void useBranding.getState().refresh() }, [])
   const status = useSession((s) => s.status)
   const load = useSession((s) => s.load)
   const [shareSlug] = useState(() => {

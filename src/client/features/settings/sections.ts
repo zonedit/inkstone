@@ -1,9 +1,10 @@
 import { backupRunsResource, backupTargetsResource, mcpResource, statsResource, totpResource } from './resources'
 import { useSession } from '../../store/session'
 
-export type SettingsSection = 'appearance' | 'editor' | 'backup' | 'sync' | 'mcp' | 'account' | 'data' | 'shares' | 'about' | 'users'
+export type SettingsSection = 'appearance' | 'editor' | 'backup' | 'sync' | 'mcp' | 'account' | 'data' | 'shares' | 'about' | 'users' | 'site'
 
 export const settingsLoaders = {
+  site: () => import('./SiteSettings').then(m => ({ default: m.SiteSettingsPage })),
   users: () => import('./UsersSettings').then(m => ({ default: m.UsersSettings })),
   editor: () => import('./EditorSettings').then((m) => ({ default: m.EditorSettings })),
   backup: () => import('./BackupSettings').then((m) => ({ default: m.BackupSettings })),

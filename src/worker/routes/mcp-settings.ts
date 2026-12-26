@@ -19,6 +19,7 @@ import {
   createMcpApiKey,
   listMcpApiKeys,
   revokeMcpApiKey,
+  rotateMcpApiKey,
 } from '../mcp/api-keys'
 import {
   getMcpPreferences,
@@ -122,6 +123,14 @@ mcpSettingsRoutes.delete('/keys/:id', async (c) => {
   const revoked = await revokeMcpApiKey(c.env.DB, c.get('userId'), c.req.param('id'))
   if (!revoked) throw ApiError.notFound('API key not found')
   return c.json({ ok: true })
+})
+
+mcpSettingsRoutes.post('/keys/:id/rotate', async c => {
+  const userId = c.get('userId')
+  const body = await readJson<{ currentPassword?: string }>(c, JSON_BODY_LIMITS.small)
+  await requireCurrentPassword(c.env.DB, userId, body.currentPassword)
+  const token = await rotateMcpApiKey(c.env.DB, userId, c.req.param('id'))
+  return c.json({ token }, 200, { 'Cache-Control': 'no-store' })
 })
 
 mcpSettingsRoutes.get('/ai-search', async (c) => {

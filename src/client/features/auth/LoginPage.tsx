@@ -1,3 +1,4 @@
+import { useBranding } from '../../store/branding'
 import { useRef, useState } from 'react'
 import { ArrowLeft, KeyRound, Loader2, TriangleAlert } from 'lucide-react'
 import { LIMITS } from '@shared/constants'
@@ -11,6 +12,7 @@ import { initialLoginCredentials } from '../../lib/runtime'
 import { useSession } from '../../store/session'
 
 export function LoginPage() {
+  const siteName = useBranding(s => s.name)
   const initialCredentials = initialLoginCredentials()
   const site = useSession((state) => state.site)
   const authError = useSession((state) => state.authError)
@@ -106,7 +108,7 @@ export function LoginPage() {
             className="text-[30px] font-semibold tracking-[0.01em] text-[var(--text-primary)]"
             style={{ fontFamily: 'var(--font-serif)' }}
           >
-            {t("common.product_name")}
+            {siteName}
           </h1>
           <p className="mt-2.5 text-[13px] leading-relaxed text-[var(--text-tertiary)]">
             {challenge
