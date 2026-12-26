@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Download, ExternalLink, GitFork, LogOut, RefreshCw, Shield, UserRound } from 'lucide-react';
-import { GITHUB_REPOSITORY_URL } from '@shared/constants';
+import { APP_VERSION, GITHUB_REPOSITORY_URL, GITHUB_UPSTREAM_URL } from '@shared/constants';
 import { fullTime } from '../../lib/time';
 import { Avatar, Badge, Button, Logo } from '../../components/primitives';
 import { SettingRow } from '../../components/form';
@@ -136,26 +136,33 @@ export function AboutSettings() {
         </SettingRow>)}
       </section>)}
 
-      <section className="flex items-center justify-between rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[var(--accent)]">
-            <Logo size={20}/>
+      <section className="overflow-hidden rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)]">
+        <div className="flex items-center gap-3 p-4">
+          <span className="flex size-11 items-center justify-center rounded-[var(--r-lg)] bg-[var(--accent-soft)] text-[var(--accent)]">
+            <Logo size={25}/>
           </span>
-          <div>
-            <div className="text-[13px] font-semibold">{t("common.product_name")}</div>
-            <div className="text-[11.5px] text-[var(--text-quaternary)]">{t("settings.version")} {site?.version ?? '—'}</div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[15px] font-semibold">{t("common.product_name")}</span>
+              <Badge>{t("settings.version")} {APP_VERSION}</Badge>
+            </div>
+            <p className="mt-1 text-[11.5px] text-[var(--text-tertiary)]">{t('settings.about_project_description')}</p>
           </div>
         </div>
-        <a
-          href={GITHUB_REPOSITORY_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t("settings.open_github_repository")}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[var(--r-md)] px-2.5 text-[11.5px] font-medium text-[var(--text-tertiary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-        >
-          <GitFork size={14}/>
-          {t("common.github")}
-        </a>
+        <div className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+          {[
+            { url: GITHUB_REPOSITORY_URL, title: t('settings.project_repository'), path: 'zonedit/inkstone' },
+            { url: GITHUB_UPSTREAM_URL, title: t('settings.upstream_repository'), path: 'shuaiplus/inkstone' },
+          ].map(({ url, title, path }) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"
+            className="flex items-center gap-2.5 px-4 py-3 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]">
+            <GitFork size={15} className="shrink-0 text-[var(--text-tertiary)]"/>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12.5px] font-medium">{title}</span>
+              <span className="block text-[11px] text-[var(--text-tertiary)]">{path}</span>
+            </span>
+            <ExternalLink size={14} className="shrink-0"/>
+          </a>)}
+        </div>
       </section>
     </div>);
 }
