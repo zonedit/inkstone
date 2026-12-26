@@ -149,8 +149,18 @@ export function createApp() {
   app.get('/site-branding', async c => {
     await initializeDatabase(c.env)
     const site = await getSiteSettings(c.env.DB)
-    const { shareFooter, shareShowBrand, shareLayout, shareAccent } = site
-    return c.json({ name: site.name, customLogo: Boolean(site.logo), shareFooter, shareShowBrand, shareLayout, shareAccent }, 200, { 'Cache-Control': 'no-store' })
+    const { shareFooter, shareShowBrand, shareLayout, shareAccent, loginIntro, loginCaption, loginFooter, loginBackground, loginColor } = site
+    return c.json({ name: site.name, customLogo: Boolean(site.logo), shareFooter, shareShowBrand, shareLayout, shareAccent,
+      loginIntro, loginCaption, loginFooter, loginBackground, loginColor }, 200, { 'Cache-Control': 'no-store' })
+  })
+  app.get('/site-login-background', async c => {
+    await initializeDatabase(c.env)
+    const site = await getSiteSettings(c.env.DB)
+    const match = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/.exec(site.loginImage)
+    if (!match) return c.notFound()
+    return new Response(Uint8Array.from(atob(match[2]!), ch => ch.charCodeAt(0)), {
+      headers: { 'Content-Type': match[1]!, 'Cache-Control': 'no-store' },
+    })
   })
   app.get('/site-logo', async c => {
     await initializeDatabase(c.env)

@@ -8,6 +8,12 @@ export interface SiteSettings {
   shareShowBrand: boolean
   shareLayout: 'comfortable' | 'wide'
   shareAccent: string
+  loginIntro: string | null
+  loginCaption: string | null
+  loginFooter: string | null
+  loginBackground: 'pattern' | 'solid' | 'gradient' | 'image'
+  loginColor: string
+  loginImage: string
 }
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -20,4 +26,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   shareShowBrand: true,
   shareLayout: 'comfortable',
   shareAccent: '',
+  loginIntro: null,
+  loginCaption: null,
+  loginFooter: null,
+  loginBackground: 'pattern',
+  loginColor: '#b5482e',
+  loginImage: '',
 }

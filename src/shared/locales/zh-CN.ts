@@ -1,5 +1,18 @@
 import type { MessageKey } from './en-US';
 export const ZH_CN_MESSAGES = {
+  "site.login_design": "登录页设计",
+  "site.login_text_help": "未修改时使用默认文字。清空自定义文字可隐藏对应内容。",
+  "site.login_intro": "登录框上方文字",
+  "site.login_caption": "登录框下方文字",
+  "site.login_footer": "页面底部文字",
+  "site.login_reset_text": "恢复默认文字",
+  "site.login_background": "背景",
+  "site.login_pattern": "默认图案",
+  "site.login_solid": "纯色",
+  "site.login_gradient": "渐变",
+  "site.login_image": "背景图片",
+  "site.login_color": "背景颜色",
+  "site.login_image_limit": "支持 PNG、JPEG、WebP，最大 500 KB。",
   "folders.share_passcode_description": "访问此文件夹及其内容时需要输入口令",
   "settings.about_project_description": "基于上游 Inkstone 项目维护的自托管 Markdown 笔记应用。",
   "settings.project_repository": "项目仓库",

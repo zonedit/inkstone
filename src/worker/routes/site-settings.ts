@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import type { AppBindings } from '../env'
 import { requireAuth } from '../middleware/auth'
 import { ApiError } from '../lib/errors'
-import { readJson, JSON_BODY_LIMITS } from '../lib/request'
+import { readJson } from '../lib/request'
 import { requireCurrentPassword } from '../lib/reauth'
 import { getSiteSettings, saveSiteSettings, validateSiteSettings } from '../lib/site-settings'
 
@@ -15,7 +15,7 @@ siteSettingsRoutes.get('/', async c => {
 siteSettingsRoutes.put('/', async c => {
   const user = c.get('user')
   if (user.role !== 'owner') throw ApiError.forbidden('Only the owner can change this setting')
-  const body = await readJson<{ settings: Record<string, unknown>; password?: string }>(c, JSON_BODY_LIMITS.profile)
+  const body = await readJson<{ settings: Record<string, unknown>; password?: string }>(c, 1024 * 1024)
   if (!body.settings || typeof body.settings !== 'object') throw ApiError.badRequest('Invalid site settings')
   const settings = validateSiteSettings(body.settings)
   await requireCurrentPassword(c.env.DB, user.id, body.password)

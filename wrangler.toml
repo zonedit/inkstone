@@ -13,6 +13,7 @@ run_worker_first = [
   "/n/*",
   "/robots.txt",
   "/site-branding",
+  "/site-login-background",
   "/site-logo",
   "/manifest.webmanifest",
   "/api",

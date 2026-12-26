@@ -1,5 +1,5 @@
+import { useRef, useState, type CSSProperties } from 'react'
 import { useBranding } from '../../store/branding'
-import { useRef, useState } from 'react'
 import { ArrowLeft, KeyRound, Loader2, TriangleAlert } from 'lucide-react'
 import { LIMITS } from '@shared/constants'
 import type { TotpLoginChallenge } from '@shared/types'
@@ -13,6 +13,11 @@ import { useSession } from '../../store/session'
 
 export function LoginPage() {
   const siteName = useBranding(s => s.name)
+  const intro = useBranding(s => s.loginIntro)
+  const caption = useBranding(s => s.loginCaption)
+  const footer = useBranding(s => s.loginFooter)
+  const background = useBranding(s => s.loginBackground)
+  const color = useBranding(s => s.loginColor)
   const initialCredentials = initialLoginCredentials()
   const site = useSession((state) => state.site)
   const authError = useSession((state) => state.authError)
@@ -90,8 +95,8 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-full flex-col items-center justify-center overflow-y-auto px-4 pt-[calc(32px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))] md:px-6 md:py-10">
-      <Backdrop />
+    <div style={loginBackgroundStyle(background, color)} className="relative flex min-h-full flex-col items-center justify-center overflow-y-auto px-4 pt-[calc(32px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))] md:px-6 md:py-10">
+      {background === 'pattern' && <Backdrop />}
 
       <div className="anim-rise relative w-full max-w-[380px]">
         <div className="mb-6 flex flex-col items-center text-center md:mb-8">
@@ -115,7 +120,7 @@ export function LoginPage() {
               ? t('auth.two_step_verification_description')
               : firstRun
               ? t("auth.create_the_owner_account_this_step_appears_only_once")
-              : t("auth.between_the_paper_and_ink_the_pen_comes_to_life_an_inkstone_is_used_to_p")}
+              : intro ?? t("auth.between_the_paper_and_ink_the_pen_comes_to_life_an_inkstone_is_used_to_p")}
           </p>
         </div>
 
@@ -263,17 +268,29 @@ export function LoginPage() {
               {t("auth.this_is_a_private_instance_registration_is_closed_so_only_existing_accou")}
             </p>
           )}
-          <p className="text-[11px] tracking-[0.04em] text-[var(--text-quaternary)]">
-            {t("auth.live_split_view_markdown_preview_realtime_multi_device_sync_multiple_web")}
-          </p>
+          {(caption ?? t("auth.live_split_view_markdown_preview_realtime_multi_device_sync_multiple_web")) && <p className="text-[11px] tracking-[0.04em] text-[var(--text-quaternary)]">
+            {caption ?? t("auth.live_split_view_markdown_preview_realtime_multi_device_sync_multiple_web")}
+          </p>}
         </div>
       </div>
 
       <footer className="pointer-events-none mt-6 text-center text-[11px] tracking-[0.05em] text-[var(--text-quaternary)] md:mt-8">
-        {t("auth.self_hosted_on_cloudflare_workers_your_data_is_yours")}
+        {footer ?? t("auth.self_hosted_on_cloudflare_workers_your_data_is_yours")}
       </footer>
     </div>
   )
+}
+
+function loginBackgroundStyle(mode: 'pattern' | 'solid' | 'gradient' | 'image', color: string): CSSProperties | undefined {
+  if (mode === 'pattern') return undefined
+  const rgb = /^#[0-9a-f]{6}$/i.test(color) ? [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)) : [181, 72, 46]
+  const light = mode === 'solid' && (rgb[0]! * 0.299 + rgb[1]! * 0.587 + rgb[2]! * 0.114) > 150
+  const image = mode === 'image' ? 'linear-gradient(#0009, #0009), url("/site-login-background") center / cover no-repeat'
+    : mode === 'gradient' ? `linear-gradient(145deg, color-mix(in srgb, ${color} 65%, black), #171717)` : color
+  const text = light ? '#171717' : '#ffffff'
+  const secondary = light ? '#303030' : '#f1f1f1'
+  return { background: image, '--text-primary': text, '--text-secondary': secondary,
+    '--text-tertiary': secondary, '--text-quaternary': secondary } as CSSProperties
 }
 
 
