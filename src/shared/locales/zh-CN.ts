@@ -1,5 +1,6 @@
 import type { MessageKey } from './en-US';
 export const ZH_CN_MESSAGES = {
+  "folders.share_passcode_description": "访问此文件夹及其内容时需要输入口令",
   "settings.about_project_description": "基于上游 Inkstone 项目维护的自托管 Markdown 笔记应用。",
   "settings.project_repository": "项目仓库",
   "settings.upstream_repository": "上游仓库",

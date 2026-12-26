@@ -1,4 +1,5 @@
 export const EN_US_MESSAGES = {
+  "folders.share_passcode_description": "Require a passcode to view this folder and its contents",
   "settings.about_project_description": "A self-hosted Markdown notebook maintained from the upstream Inkstone project.",
   "settings.project_repository": "Project repository",
   "settings.upstream_repository": "Upstream repository",

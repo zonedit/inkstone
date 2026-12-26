@@ -46,10 +46,10 @@ export function AboutSettings() {
             setLoggingOut(false);
         }
     };
-    return (<div className="space-y-6">
+    return (<div className="space-y-4">
       <section>
-        <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-4">
-          <Avatar src={user?.avatarUrl} name={user?.name ?? '?'} size={44}/>
+        <div className="flex items-center gap-2.5 rounded-[var(--r-lg)] border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
+          <Avatar src={user?.avatarUrl} name={user?.name ?? '?'} size={36}/>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
@@ -77,7 +77,7 @@ export function AboutSettings() {
           </Badge>
         </SettingRow>
 
-        <div className="mt-3 flex items-start gap-2.5 rounded-[var(--r-md)] border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3">
+        <div className="mt-1.5 flex items-start gap-2 rounded-[var(--r-md)] bg-[var(--bg-inset)] px-2.5 py-2">
           <Shield size={14} className="mt-px shrink-0 text-[var(--text-tertiary)]"/>
           <div className="text-[11.5px] leading-relaxed text-[var(--text-tertiary)]">{t("settings.to_add_users_open_registration_under_settings_account_they_can_then_crea")}</div>
         </div>
@@ -85,21 +85,26 @@ export function AboutSettings() {
 
       {user?.role === 'owner' && (<section>
         <h3 className="mb-1 text-[11px] font-semibold tracking-[0.06em] text-[var(--text-quaternary)]">{t("settings.deployment_updates")}</h3>
-        <SettingRow title={t("settings.current_version")}>
-          <Badge>{updateInfo?.currentVersion ?? site?.version ?? '—'}</Badge>
-        </SettingRow>
-        <SettingRow title={t("settings.latest_version")} description={updateInfo?.checkedAt
-            ? `${t("settings.checked_at")} ${fullTime(updateInfo.checkedAt)}` : undefined}>
-          <Badge tone={updateAvailable ? 'warning' : updateInfo?.status === 'unavailable' ? 'neutral' : 'success'}>
-            {updateStatus === 'checking'
-              ? t("settings.checking_for_updates")
-              : updateInfo?.latestVersion ?? t("settings.update_check_unavailable")}
-          </Badge>
-        </SettingRow>
-        {!updateAvailable && updateInfo?.latestVersion && (<p className="mt-2 px-1 text-[11.5px] text-[var(--text-quaternary)]">
-          {t("settings.up_to_date")}
-        </p>)}
-        <div className="mt-3 flex flex-wrap justify-end gap-2">
+        <div className="rounded-[var(--r-md)] border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] text-[var(--text-secondary)]">{t("settings.current_version")}</span>
+              <Badge>{updateInfo?.currentVersion ?? site?.version ?? APP_VERSION}</Badge>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] text-[var(--text-secondary)]">{t("settings.latest_version")}</span>
+              <Badge tone={updateAvailable ? 'warning' : updateInfo?.status === 'unavailable' ? 'neutral' : 'success'}>
+                {updateStatus === 'checking' ? t("settings.checking_for_updates")
+                  : updateInfo?.latestVersion ?? t("settings.update_check_unavailable")}
+              </Badge>
+            </div>
+          </div>
+          {(updateInfo?.checkedAt || (!updateAvailable && updateInfo?.latestVersion)) && <p className="mt-1.5 text-[11px] text-[var(--text-quaternary)]">
+            {!updateAvailable && updateInfo?.latestVersion ? t("settings.up_to_date") : ''}
+            {updateInfo?.checkedAt ? ` ${t("settings.checked_at")} ${fullTime(updateInfo.checkedAt)}` : ''}
+          </p>}
+        </div>
+        <div className="mt-2 flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="secondary" icon={<RefreshCw size={13}/>} loading={updateStatus === 'checking'} onClick={() => void checkForUpdates()}>
             {t("settings.recheck_updates")}
           </Button>
