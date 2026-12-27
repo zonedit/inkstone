@@ -577,6 +577,11 @@ const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
     skipIfColumnExists: { table: 'folder_shares', column: 'expires_at' },
     statements: [`ALTER TABLE folder_shares ADD COLUMN expires_at INTEGER`],
   },
+  {
+    version: 18,
+    skipIfColumnExists: { table: 'folder_shares', column: 'views' },
+    statements: [`ALTER TABLE folder_shares ADD COLUMN views INTEGER NOT NULL DEFAULT 0`],
+  },
 ]
 
 const FTS_STATEMENT = `CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
@@ -613,7 +618,7 @@ const REQUIRED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   backup_archives: ['user_id', 'target_id', 'destination', 'archive_path', 'created_at'],
   backup_runs: ['id', 'user_id', 'trigger', 'status', 'started_at', 'finished_at', 'note_count', 'file_count', 'bytes', 'detail'],
   shares: ['slug', 'note_id', 'user_id', 'password_hash', 'expires_at', 'views', 'created_at'],
-  folder_shares: ['slug', 'folder_id', 'user_id', 'created_at', 'password_hash', 'expires_at'],
+  folder_shares: ['slug', 'folder_id', 'user_id', 'created_at', 'password_hash', 'expires_at', 'views'],
   share_asset_sessions: ['id', 'slug', 'password_hash', 'expires_at', 'created_at'],
   changes: ['seq', 'user_id', 'entity', 'entity_id', 'op', 'at'],
   sessions: ['id', 'user_id', 'expires_at', 'created_at'],

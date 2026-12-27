@@ -1,4 +1,5 @@
 export interface FolderShareInfo {
+  views: number
   slug: string
   folderId: string
   url: string

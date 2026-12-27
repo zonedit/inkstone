@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FolderShareInfo } from '@shared/folder-share'
 import { LIMITS } from '@shared/constants'
-import { Check, Copy, ExternalLink, Globe, Link2, Trash2 } from 'lucide-react'
+import { Check, Copy, ExternalLink, Eye, Globe, Link2, Trash2 } from 'lucide-react'
 import { Modal, Tooltip, confirm } from '../../components/overlay'
 import { Badge, Button } from '../../components/primitives'
 import { api } from '../../lib/api'
@@ -86,6 +86,7 @@ export function FolderSharePanel({ id, name, onClose, onChanged }: { id: string;
           </Tooltip>
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-quaternary)]">
+          <span className="inline-flex items-center gap-1"><Eye size={11} />{share.views}{t('share.visits')}</span>
           {share.hasPassword && <Badge tone="warning">{t('share.passcode_protected')}</Badge>}
           <span>{share.expiresAt ? t('share.expires_value0', { value0: fullTime(share.expiresAt) }) : t('share.never_expires_71ab34')}</span>
           <span className="ml-auto">{t('common.created')}{createdTime}</span>

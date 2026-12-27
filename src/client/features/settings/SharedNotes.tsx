@@ -200,6 +200,7 @@ export function SharedNotes() {
               className="min-w-0 flex-1 bg-transparent text-[11px] outline-none" />
           </div>
           <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-[var(--text-quaternary)]">
+            <span className="inline-flex items-center gap-1"><Eye size={11} />{share.views}{t('share.visits')}</span>
             {share.hasPassword && <span>{t('share.passcode_protected')}</span>}
             <span>{share.expiresAt ? t('share.expires_value0', { value0: fullTime(share.expiresAt) }) : t('share.never_expires_71ab34')}</span>
             <span>{t('common.created')}{fullTime(share.createdAt)}</span>

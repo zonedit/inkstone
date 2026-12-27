@@ -17,15 +17,15 @@ export const folderShareManageRoutes = new Hono<AppBindings>()
 export const folderSharePublicRoutes = new Hono<AppBindings>()
 folderShareManageRoutes.use('*', requireAuth)
 
-type Row = { slug: string; folder_id: string; created_at: number; password_hash: string | null; expires_at: number | null }
+type Row = { views: number; slug: string; folder_id: string; created_at: number; password_hash: string | null; expires_at: number | null }
 function info(row: Row, url: string): FolderShareInfo {
-  return { slug: row.slug, folderId: row.folder_id, createdAt: row.created_at,
+  return { views: row.views, slug: row.slug, folderId: row.folder_id, createdAt: row.created_at,
     hasPassword: Boolean(row.password_hash), expiresAt: row.expires_at,
     url: new URL('/f/' + row.slug, url).href }
 }
 
 folderShareManageRoutes.get('/', async c => {
-  const { results } = await c.env.DB.prepare(`SELECT s.slug, s.folder_id, s.created_at, s.password_hash,
+  const { results } = await c.env.DB.prepare(`SELECT s.views, s.slug, s.folder_id, s.created_at, s.password_hash,
     s.expires_at, f.name FROM folder_shares s JOIN folders f ON f.id = s.folder_id AND f.user_id = s.user_id
     WHERE s.user_id = ?1 AND f.deleted_at IS NULL ORDER BY s.created_at DESC`)
     .bind(c.get('userId')).all<Row & { name: string }>()
@@ -34,7 +34,7 @@ folderShareManageRoutes.get('/', async c => {
 })
 
 folderShareManageRoutes.get('/:id', async c => {
-  const row = await c.env.DB.prepare(`SELECT s.slug, s.folder_id, s.created_at, s.password_hash, s.expires_at FROM folder_shares s
+  const row = await c.env.DB.prepare(`SELECT s.views, s.slug, s.folder_id, s.created_at, s.password_hash, s.expires_at FROM folder_shares s
     JOIN folders f ON f.id = s.folder_id AND f.user_id = s.user_id
     WHERE s.folder_id = ?1 AND s.user_id = ?2 AND f.deleted_at IS NULL`)
     .bind(c.req.param('id'), c.get('userId')).first<Row>()
@@ -66,7 +66,7 @@ folderShareManageRoutes.post('/:id', async c => {
     WHERE folder_shares.user_id = excluded.user_id`)
     .bind(newSlug(), Date.now(), id, user, passwordHash, expiresAt,
       body.password === null || Boolean(body.password) ? 1 : 0, body.expiresIn !== undefined ? 1 : 0).run()
-  const row = await c.env.DB.prepare('SELECT slug, folder_id, created_at, password_hash, expires_at FROM folder_shares WHERE folder_id = ?1 AND user_id = ?2')
+  const row = await c.env.DB.prepare('SELECT views, slug, folder_id, created_at, password_hash, expires_at FROM folder_shares WHERE folder_id = ?1 AND user_id = ?2')
     .bind(id, user).first<Row>()
   if (!row) throw ApiError.conflict('Folder share changed')
   return c.json({ share: info(row, c.req.url) })
@@ -102,6 +102,9 @@ folderSharePublicRoutes.get('/:slug', async c => {
   const tree: PublicFolderTree = { name: root.name, rootId: root.id, siteName: site.name,
     folders: folders.results.map(f => ({ id: f.id, parentId: f.id === root.id ? null : f.parent_id, name: f.name })),
     notes: notes.results.map(n => ({ id: n.id, folderId: n.folder_id, title: n.title })) }
+  c.executionCtx.waitUntil(
+    c.env.DB.prepare('UPDATE folder_shares SET views = views + 1 WHERE slug = ?1').bind(slug).run().catch(() => {}),
+  )
   return c.json(tree, 200, { 'Cache-Control': 'no-store' })
 })
 folderSharePublicRoutes.get('/:slug/notes/:id', async c => {
